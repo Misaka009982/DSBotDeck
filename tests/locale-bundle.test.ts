@@ -43,6 +43,8 @@ export function labels(tag) {
   let ids: string[] = []; let providerDictionary = false
   const result = await build({
     configFile: false, root: client,
+    // Vite库模式保留NODE_ENV；此浏览器夹具须与正式页面一样选择React生产分支。
+    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
     plugins: [uiResolver(client, upstream), {
       name: 'deck-locale-probe',
       resolveId(id) { return modules.has(normalizePath(id)) ? normalizePath(id) : null },
