@@ -65,7 +65,12 @@ export function labels(tag) {
   const entryChunk = output.output.find(item => item.type === 'chunk' && item.isEntry)
   assert.ok(entryChunk?.type === 'chunk')
   const device = { language: 'en-US' }
-  const bundle = runInNewContext(`${entryChunk.code}\n;DeckLocaleProbe`, { navigator: device })
+  // 设置搜索带入共享Markdown依赖，模块初始化需要DOM；只在此VM复用上游测试宿主。
+  const domSource = await readFile(path.join(upstream, 'app/test/mini-dom.mjs'), 'utf8')
+  const install = 'export function installMiniDom()'
+  assert.equal(domSource.split(install).length, 2, '固定上游DOM夹具入口必须唯一')
+  const setup = `${domSource.replace(install, 'function installMiniDom()')}\n;installMiniDom(); window.navigator = navigator;`
+  const bundle = runInNewContext(`${setup}\n${entryChunk.code}\n;DeckLocaleProbe`, { navigator: device, setTimeout, clearTimeout })
   t.diagnostic(JSON.stringify({ ids, chinese: bundle.labels('zh') }))
   assert.equal(bundle.shared, true, `词典被解析为不同模块：${JSON.stringify(ids)}`)
   assert.equal(ids.length, 1, '一个页面只能安装一份上游词典模块')
