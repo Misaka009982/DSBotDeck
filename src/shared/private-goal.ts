@@ -50,10 +50,9 @@ export function privateGoalChatTarget(value: unknown, sessionId: unknown): GoalT
 export function privateGoalCanRun(value: unknown, botId: unknown): boolean {
   const target = privateGoalTarget(value, botId)
   if (!target) return false
-  const roster = record(value); const bot = record(record(roster?.byId)?.[target.botId])
-  const mode = record(bot?.extras)?.messageMode
+  const roster = record(value)
   const defaults = record(record(roster?.extras)?.defaults)
-  return (mode === 'queue' || mode === 'steer' ? mode : defaults?.messageMode) === 'steer'
+  return defaults?.messageMode === 'steer'
 }
 export const goalLive = (goal: PrivateGoal | null): boolean => goal !== null && !['complete', 'stopped'].includes(goal.status)
 export const goalStamp = (goal: PrivateGoal | null): string => JSON.stringify([goal?.id ?? null, goal?.revision ?? null])

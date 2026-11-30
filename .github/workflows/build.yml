@@ -1,6 +1,6 @@
 name: Windows 客户端构建
 
-# 本目录作为独立 GitHub 仓库根目录；主UI与模型设置分别只读检出固定上游版本。
+# 本目录作为独立 GitHub 仓库根目录；主UI与远程设置分别只读检出固定上游版本。
 on:
   push:
     branches:
@@ -61,7 +61,7 @@ jobs:
           path: DS-Bot
           persist-credentials: false
 
-      - name: 只读检出新版模型设置源码
+      - name: 只读检出新版远程设置源码
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # 固定 v4 提交
         with:
           repository: Fei-Craft/DS-Bot
@@ -96,7 +96,8 @@ jobs:
           if ($receipt.commit -ne $upstreamSha) { throw '打包来源与上游提交不一致' }
           $providerSha = git -C ../DS-Bot-Providers rev-parse HEAD
           if ($LASTEXITCODE -ne 0 -or $providerSha -ne $env:DSBOT_PROVIDER_REF) { throw '模型设置源码与固定提交不一致' }
-          if ($receipt.components[0].commit -ne $providerSha -or $receipt.components[0].files.Count -eq 0) { throw '缺少新版模型设置来源记录' }
+          if ($receipt.components[0].commit -ne $providerSha -or $receipt.components[0].files.Count -eq 0) { throw '缺少新版远程设置来源记录' }
+          if ($receipt.components[0].purpose -ne 'remote-settings' -or 'ds-bot/src/client/settings.js' -notin $receipt.components[0].files.path) { throw '安装包未接入新版设置导航' }
           $installer = "release/DSBotDeck-Setup-$($package.version)-x64.exe"
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "缺少安装包：$installer" }
 

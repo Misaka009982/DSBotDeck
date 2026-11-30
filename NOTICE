@@ -27,7 +27,10 @@ src/remote/tool-steps.js、tool-detail.js 与纯呈现模型独立实现气泡�
 ToolCardShell/CodeSection，历史与保存差异复用 computeLineDiff/DiffFileView，
 委派导航复用 SubagentLineageBar/SubagentReadOnlyBar。
 不复制增补工作树或不可用的 Agents 组件，不执行记录里的命令。
-src/remote/provider-settings.js 复用 v0.4.3 的 ProvidersPage/ProviderPage、
+src/remote/remote-settings.js 复用 v0.4.3 的 SettingsDialog、设置分类与搜索、
+通用/外观/Bot/群聊/定时任务/连接器/IM/能力/用量页面及对应样式；
+服务器本机专属设置采用远程说明，状态模块继续共用原实例。
+src/remote/provider-settings.js 复用同版 ProvidersPage/ProviderPage、
 ModelsEditor、RetryEditor、图标和原词条，固定提交为
 5a9dc8d3dc9e2dc22679a97e7028476ace62640c。
 scripts/provider-ui.mjs 只读加载该提交的 Git 对象，并在安装包的

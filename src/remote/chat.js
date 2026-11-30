@@ -5,6 +5,7 @@ import { createElement as h, useContext, useEffect, useLayoutEffect, useMemo, us
 import { Bubbles, ChatRows, Shimmer } from '@dsbot/client/cells.js'
 import { ComposerPlus, ComposerVoice } from '@dsbot/client/composer.js'
 import { isImeComposing, sendsOnEnter } from '@dsbot/client/enter-key.js'
+import { runningEnterMode, submitModeForKey } from '@dsbot/settings-ui/enter-key.js'
 import { ArrowUpIcon } from '@dsbot/client/icons.js'
 import { t } from '@dsbot/client/i18n.js'
 import { ApprovalCard } from '@dsbot/client/member-status.js'
@@ -17,7 +18,7 @@ import { useComposerMenu } from './composer-menu.js'
 import { useRemoteChat } from './chat-read.js'
 import { LearningCards, useLearningHistory } from './learning-cards.js'
 import { ResourceContext } from './resource-read.js'
-function Composer({ sessionId, placeholder, disabled, onSend, actions, useUi, useRoster, useWork }) {
+function Composer({ sessionId, placeholder, disabled, running, onSend, actions, useUi, useRoster, useWork }) {
   const [text, setText] = useState(''); const [error, setError] = useState(null)
   const field = useRef(null)
   const inputActions = useMemo(() => ({
@@ -31,16 +32,25 @@ function Composer({ sessionId, placeholder, disabled, onSend, actions, useUi, us
   const attachments = useComposerAttachments({ sessionId, field, disabled, onSend, onError: setError, setText })
   const menu = useComposerMenu({ sessionId, text, setText, field, disabled, actions, useRoster, onError: setError })
   const enterToSend = useRoster(value => sendsOnEnter(value.prefs))
+  const runningEnter = useRoster(value => runningEnterMode(value.prefs))
+  const deliveryDefault = useRoster(value => value.extras?.defaults?.messageMode)
+  const submitLock = useRef(false)
   useLayoutEffect(() => { const node = field.current; if (node) { node.style.height = 'auto'; node.style.height = `${node.scrollHeight}px` } }, [text])
   useEffect(() => { if (!disabled) field.current?.focus() }, [sessionId, disabled])
-  const submit = async () => {
+  const submit = async (mode = running ? runningEnter : 'queue') => {
     const value = text.trim()
-    if (value === '' && !attachments.hasFiles || disabled || attachments.blocked || menu.isBlocked()) return
+    if (submitLock.current || value === '' && !attachments.hasFiles || disabled || attachments.blocked || menu.isBlocked()) return
+    // 现有附件协议只接受文字和回执编号，不能伪造逐条steer支持。
+    if (attachments.hasFiles && mode === 'steer' && !['queue', 'steer'].includes(deliveryDefault)) {
+      setError('当前附件协议按服务器基础方式发送。要引导当前轮，请先在通用 → 基础将默认消息发送方式设为 steer。'); return
+    }
+    submitLock.current = true
     setError(null); setText('')
     try {
       if (attachments.hasFiles) await attachments.send(value)
-      else if (!menu.runCommand(value)) await onSend(value)
+      else if (!menu.runCommand(value)) await onSend(value, undefined, undefined, undefined, mode)
     } catch (failure) { setText(current => current === '' ? value : current); setError(failure.message) }
+    finally { submitLock.current = false }
   }
   return h('div', { className: 'dsb-composer-wrap', onPaste: attachments.onPaste, onDragOver: attachments.onDragOver, onDrop: attachments.onDrop },
     menu.content, attachments.content,
@@ -56,7 +66,8 @@ function Composer({ sessionId, placeholder, disabled, onSend, actions, useUi, us
           if (menu.onKeyDown(event)) return
           const plainEnter = event.key === 'Enter' && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
           const modEnter = event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey
-          if ((enterToSend ? plainEnter || modEnter : modEnter) && !isImeComposing(event)) { event.preventDefault(); void submit() }
+          const mode = submitModeForKey({ running, enterToSend, runningEnter, plainEnter, modEnter })
+          if (mode && !isImeComposing(event)) { event.preventDefault(); void submit(mode) }
         },
       })),
       h('div', { className: 'dsb-composer-trailing' },
@@ -118,8 +129,8 @@ export function Chat({ sessionId, team }) {
     h('div', { className: 'dsb-composer-root' },
       approvals.length ? h('div', { className: 'deck-chat-approvals', role: 'group', 'aria-label': t('Approval') }, approvals.map(approval => h(ApprovalCard, { key: approval.id, approval, bot, actions, showBot: true }))) : null,
       h(ModelChoiceDock, { sessionId, useRoster: hooks.useRoster, actions }),
-      h(Composer, { sessionId, disabled: waiting || context.cached || Boolean(roster.readOnly),
+      h(Composer, { sessionId, running, disabled: waiting || context.cached || Boolean(roster.readOnly),
         placeholder: waiting ? t('Pick a model and {name} can start.', { name }) : name ? t('Message {name}', { name }) : t('Message'),
-        onSend: (text, delivery, fileRefs, images) => send(text, actions, delivery, fileRefs, images),
+        onSend: (text, delivery, fileRefs, images, mode) => send(text, actions, delivery, fileRefs, images, mode),
         actions, useUi: hooks.useUi, useRoster: hooks.useRoster, useWork: hooks.useWork })))
 }

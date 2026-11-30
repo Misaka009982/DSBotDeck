@@ -29,6 +29,10 @@ import * as deck from '@dsbot/client/i18n.js';
 import { createDeckLocale } from ${JSON.stringify(normalizePath(path.join(client, 'src/renderer/locale-service.js')))};
 import { t as providerText, language as providerLanguage } from ${JSON.stringify(normalizePath(path.join(client, 'src/remote/provider-locale.js')))};
 import { parseCapacity } from '@dsbot/provider-ui/model-editor.js';
+import { searchHits } from '@dsbot/settings-ui/settings-palette.js';
+import { settingsText } from ${JSON.stringify(normalizePath(path.join(client, 'src/remote/settings-boundary.js')))};
+export const settingsSearch = () => searchHits('Enter while running', { roster: { bots: [], rooms: [], models: [] }, dsh: { deckEnterMode: true } }).map(row => row.title);
+export const settingsLabel = () => settingsText('Default message delivery', '默认消息发送方式');
 ${[...modules.keys()].map((id, index) => `import * as page${index} from ${JSON.stringify(id)};`).join('\n')}
 export const shared = [page0, page1, page2].every(page => page.t === deck.t && page.language === deck.language) && providerLanguage === deck.language;
 export const capacity = parseCapacity('1M');
@@ -36,7 +40,8 @@ export function labels(tag) {
   const dispose = deck.installLocale(createDeckLocale(tag));
   try { return { deck: deck.language(), settings: page0.language(), bot: page1.language(), activity: page2.language(),
     connection: page0.t('Connection'), profile: page1.t('Profile'), background: page2.t('Move to background'),
-    provider: providerLanguage(), providerModel: providerText('Context window'), providerRetry: providerText('Max retries') }; }
+    provider: providerLanguage(), providerModel: providerText('Context window'), providerRetry: providerText('Max retries'),
+    general: settingsSearch(), defaults: settingsLabel() }; }
   finally { dispose(); }
 }
 `)
@@ -68,6 +73,9 @@ export function labels(tag) {
   assert.equal(bundle.capacity, 1000000)
   assert.equal(bundle.labels('zh').providerModel, '上下文窗口')
   assert.equal(bundle.labels('zh').providerRetry, '最多重试次数')
+  assert.equal(bundle.labels('zh').defaults, '默认消息发送方式')
+  assert.ok(bundle.labels('zh').general.includes('运行中按 Enter'))
+  assert.ok(bundle.labels('en').general.includes('Enter while running'))
   assert.equal(bundle.labels('en').providerModel, 'Context window')
   for (const [tag, expected, connection, profile, background] of [
     ['zh', 'zh', '连接方式', '资料', '转到后台'],

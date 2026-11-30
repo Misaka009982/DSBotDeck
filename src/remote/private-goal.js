@@ -32,7 +32,7 @@ function usePrivateGoal(botId) {
   const act = async (action, base = goal, patch, expectedTarget = target) => {
     if (!usable() || !latest.current.writable || request.current) return false
     if (['start', 'resume'].includes(action) && !latest.current.canRun) {
-      setMessage('请先在服务器中将消息发送方式设为 steer，或跟随基础设置中的 steer，再手动启动或恢复目标。'); return false
+      setMessage('请先在通用 → 基础中将默认消息发送方式设为 steer，再手动启动或恢复目标。'); return false
     }
     let payload
     try {
@@ -102,8 +102,8 @@ export function PrivateGoalSettings({ botId, Card }) {
     h('textarea', { className: 'bt-bs-input bt-bs-area', value: currentDraft[name], maxLength: 4000, disabled: locked, 'aria-label': label,
       onChange: event => { const text = event.target.value; setDraft(value => value === currentDraft ? { ...value, [name]: text } : value) } }))
   return h(Card, { title: '私聊目标模式' }, h('div', { ref: view.node, className: 'deck-goal-settings' },
-    h('p', { className: 'deck-goal-hint' }, '为当前长任务设置目标和验收标准。仅有效消息发送方式为 steer 时可启动或恢复，支持 Bot 独立设置或跟随基础设置；切离后保留目标并暂停，切回须手动恢复。开启后由服务器持续推进，等待审批、问题或其他工作时暂停推进；不会额外授予权限。'),
-    !view.canRun ? h('p', { className: 'deck-goal-hint', role: 'status' }, '请先在服务器的 Bot 设置中将消息发送方式设为 steer，或跟随基础设置中的 steer，才能启动或恢复目标。') : null,
+    h('p', { className: 'deck-goal-hint' }, '为当前长任务设置目标和验收标准。仅通用基础的默认消息发送方式为 steer 时可启动或恢复；切离后保留目标并暂停，切回须手动恢复。开启后由服务器持续推进，等待审批、问题或其他工作时暂停推进；不会额外授予权限。'),
+    !view.canRun ? h('p', { className: 'deck-goal-hint', role: 'status' }, '请先在通用 → 基础中将默认消息发送方式设为 steer，才能启动或恢复目标。') : null,
     goal ? h('div', { className: 'deck-goal-current' },
       h('strong', null, GOAL_LABELS[goal.status]), h('p', null, goal.objective),
       h('details', null, h('summary', null, '验收、进展与证据'),

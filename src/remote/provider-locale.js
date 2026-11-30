@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// 新模型组件使用同一语言状态，词条直接取固定新版上游；不创建第二个locale服务。
+// 新版设置组件使用同一语言状态，词条直接取固定新版上游；不创建第二个locale服务。
 import { language, t as sharedText, hostText as sharedHostText } from '@dsbot/client/i18n.js'
 import { convertDict, convertHostErrors } from '@dsbot/client/locales/zh-tw.js'
 import { ZH, HOST_ERRORS } from '@dsbot/provider-ui/locales/zh.js'
@@ -10,9 +10,12 @@ import { FR, HOST_ERRORS_FR } from '@dsbot/provider-ui/locales/fr.js'
 import { DE, HOST_ERRORS_DE } from '@dsbot/provider-ui/locales/de.js'
 const dictionaries = { zh: ZH, 'zh-TW': convertDict(ZH), ja: JA, ko: KO, es: ES, fr: FR, de: DE }
 const errors = { zh: HOST_ERRORS, 'zh-TW': convertHostErrors(HOST_ERRORS), ja: HOST_ERRORS_JA, ko: HOST_ERRORS_KO, es: HOST_ERRORS_ES, fr: HOST_ERRORS_FR, de: HOST_ERRORS_DE }
+const deckLabels = { 'Default message delivery': '默认消息发送方式', 'Archive inactive sessions by default': '默认归档非活跃会话' }
+const deckLabelsTraditional = convertDict(deckLabels)
 export { language }
+export { dateLocale } from '@dsbot/client/i18n.js'
 export function t(key, params) {
-  const value = dictionaries[language()]?.[key]
+  const value = dictionaries[language()]?.[key] ?? (language() === 'zh' ? deckLabels[key] : language() === 'zh-TW' ? deckLabelsTraditional[key] : undefined)
   return typeof value === 'string' ? value.replace(/\{(\w+)\}/g, (match, name) => params && Object.hasOwn(params, name) ? String(params[name]) : match) : sharedText(key, params)
 }
 const deckErrors = {

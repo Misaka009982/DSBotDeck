@@ -145,13 +145,13 @@ export function useRemoteChat({ botId, roomId, sessionId, feed, fullMessages, ex
     document.addEventListener('visibilitychange', resume)
     return () => { dispose(); document.removeEventListener('visibilitychange', resume) }
   }, [active, feed, botId, roomId, sessionId, fullMessages, extraReads, epoch])
-  const send = async (text, actions, delivery, fileRefs, images) => {
+  const send = async (text, actions, delivery, fileRefs, images, mode) => {
     const current = generation.current
     const entry = { kind: 'user', text, time: Date.now(), ...(fileRefs?.length ? { fileRefs } : {}), ...(images ? { images } : {}) }
     setPending(list => [...list, entry]); actions.noteSent(sessionId)
     try {
       if (delivery) { await delivery(); if (generation.current === current) void loadRef.current(undefined, undefined, true) }
-      else await actions.send(sessionId, text)
+      else await actions.send(sessionId, text, mode ? { mode } : undefined)
     } catch (error) {
       if (generation.current === current) setPending(list => list.filter(item => item !== entry))
       throw error

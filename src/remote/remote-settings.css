@@ -1,0 +1,9 @@
+/* 原设置样式保留；远程窗口仅补拖动区与暂停说明。 */
+.deck-remote-settings .bt-settings,
+.deck-remote-settings :is(button,input,select,textarea,a,[role="button"]){-webkit-app-region:no-drag;app-region:no-drag}
+.deck-settings-paused{height:auto;min-height:160px;max-width:480px;padding:28px;box-sizing:border-box;flex-direction:column;justify-content:center;gap:16px}
+.deck-settings-extras>.bt-set-row+.bt-set-row{border-top:.5px solid var(--bt-line)}
+.deck-settings-result:empty{display:none}
+.deck-settings-result:not(:empty){padding:8px 16px}
+.deck-settings-result p{margin:4px 0}
+.deck-settings-result button{margin-left:8px}

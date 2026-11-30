@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // 复用上游敏感端点分类；标准 Deck 不额外要求设备验证，未知宿主端点仍由服务器最终授权。
 // 客户端不提供电脑控制或浏览器接管；旧截图附件使用原 image/file-download 读取。
+import { EXTRA_SETTING_WRITES } from './remote-settings-model.ts'
 import { BROWSER_ALLOWED } from '@dsbot/browser-policy'
 import { isComputerOnlyEndpoint, isTeamEndpoint } from '@dsbot/remote-policy'
 import { GATED } from '@dsbot/gated'
@@ -9,12 +10,12 @@ export const PROVIDER_READS = new Set(['provider-detail', 'provider-models'])
 export const PROVIDER_WRITES = new Set(['provider-save', 'provider-add', 'provider-remove'])
 const PROVIDER_ADDITIONS = new Set(['provider-detail', 'provider-save'])
 const LOCAL_ONLY = new Set(['folder-pick', 'computer-user-active', 'computer-permission', 'data-move'])
-// 仅登记已核对的资源和私聊目标操作；权限和对象归属由服务器逐次校验。
+// 仅登记已核对的资源、私聊目标与设置操作；权限和对象归属由服务器逐次校验。
 export const EXTRA_READS = new Set(['extra-status', 'extra-messages', 'extra-task-read', 'extra-tool-list', 'extra-tool-detail', 'extra-todos',
   'extra-attachment-status',
   'extra-delegation-list', 'extra-delegation-read', 'extra-tool-change', 'extra-workspace-open', 'extra-workspace-list', 'extra-workspace-read',
   'extra-workspace-save-status', 'extra-workspace-change', 'extra-terminal-list', 'extra-terminal-read'])
-export const EXTRA_WRITES = new Set(['extra-attachment-open', 'extra-attachment-chunk', 'extra-attachment-send', 'extra-attachment-discard', 'extra-terminal-create', 'extra-terminal-input', 'extra-terminal-resize', 'extra-terminal-close', 'extra-workspace-save', 'extra-goal-control'])
+export const EXTRA_WRITES = new Set([...EXTRA_SETTING_WRITES, 'extra-attachment-open', 'extra-attachment-chunk', 'extra-attachment-send', 'extra-attachment-discard', 'extra-terminal-create', 'extra-terminal-input', 'extra-terminal-resize', 'extra-terminal-close', 'extra-workspace-save', 'extra-goal-control'])
 export const EXTRA_OPERATIONS = new Set([...EXTRA_READS, ...EXTRA_WRITES])
 const READ_ONLY = new Set([
   'hello', 'state', 'notices', 'avatar', 'models', 'efforts', 'providers', 'usage', 'usage-summary', 'run-stats',

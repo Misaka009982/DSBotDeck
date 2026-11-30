@@ -52,6 +52,16 @@ function fixture() {
     close: () => { for (const slot of slots) slot.cleanup?.(); assert.equal(listeners.size, 0); assert.equal(visibility.size, 0) } }
 }
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value))
+test('远程聊天把运行中选择的queue/steer传给原发送动作，附件仍使用单次回执', async t => {
+  const f = fixture(); t.after(f.close); f.render()
+  const writes: unknown[] = []
+  const actions = { noteSent: () => {}, send: async (...args: unknown[]) => { writes.push(args) } }
+  for (const mode of ['queue', 'steer']) await f.render().send('消息', actions, undefined, undefined, undefined, mode)
+  assert.deepEqual(plain(writes), [['part-a', '消息', { mode: 'queue' }], ['part-a', '消息', { mode: 'steer' }]])
+  let delivered = 0
+  await f.render().send('附件', actions, async () => { delivered++ }, [{ name: 'a.txt', bytes: 1 }], 0)
+  assert.equal(delivered, 1); assert.equal(writes.length, 2)
+})
 test('本地切服取消保留聊天并在返回后补读，首次未读到页面也能恢复', async t => {
   for (const loaded of [false, true]) {
     const f = fixture(); t.after(f.close); f.render()

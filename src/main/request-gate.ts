@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { ServerView } from '../shared/domain.ts'
 import { EXTRA_OPERATIONS, EXTRA_READS, EXTRA_WRITES, PROVIDER_READS, PROVIDER_WRITES, backgroundRead, computerControl, endpointPolicy, openingRead } from '../shared/endpoint-policy.ts'
-import { DeckError, frozenRequest } from '../shared/validation.ts'
+import { DeckError, frozenRequest, record } from '../shared/validation.ts'
+import { EXTRA_SETTING_WRITES, extraSettingsPatch } from '../shared/remote-settings-model.ts'
 import type { ConnectionToken } from './server-connection.ts'
 export interface UnlockRequest { serverAlias: string; endpoint: string; allowed?: () => boolean }
 export interface UnlockProvider { verify(request: UnlockRequest): Promise<boolean> }
@@ -27,6 +28,15 @@ export class RequestGate {
       if (computerControl(request.endpoint)) throw new DeckError('bot/refused', '此客户端只提供 DS-Bot 聊天与设置，不提供远程电脑控制或浏览器接管。')
       if (request.endpoint.startsWith('extra-')) throw new DeckError('bot/refused', '该增补操作尚未在此客户端开放，没有发送到服务器。')
       throw new DeckError('bot/refused', server.mode === 'browser' ? '此配对为浏览器权限，敏感操作请用服务器生成的手机配对码重新添加客户端。' : '该操作必须在服务器本机完成；客户端没有绕过远程权限。')
+    }
+    if (EXTRA_SETTING_WRITES.has(request.endpoint)) {
+      const body = record(request.payload)
+      if (!body) throw new DeckError('bot/invalid', '设置请求无效。')
+      if (request.endpoint === 'extra-bot-set') {
+        const { id, ...patch } = body
+        if (typeof id !== 'string') throw new DeckError('bot/invalid', '原 Bot 编号无效。')
+        extraSettingsPatch(id, patch)
+      } else extraSettingsPatch(null, body)
     }
     const token = connection.token()
     const learningWrite = request.endpoint === 'learning-answer'

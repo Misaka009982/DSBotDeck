@@ -14,6 +14,9 @@ const SCOPE_EDITS = new Map([
     ['    void writeClipboard(text).then((ok) => {', '    if (disabled) return\n    void Promise.resolve(onCopy ? onCopy(text) : writeClipboard(text)).then((ok) => {'],
     ["    className: 'bt-mini dsb-tool-copy',", "    className: 'bt-mini dsb-tool-copy', disabled,"],
   ]],
+  ['ds-bot/src/client/overlays.js', [
+    ["import { SettingsDialog } from './settings.js'", "import { RemoteSettings as SettingsDialog } from '@dsbotdeck/remote-settings'"],
+  ]],
   ['ds-bot/src/client/settings.js', [
     ["import { ProvidersPage } from './providers-page.js'", "import { ProviderSettingsList as ProvidersPage, ProviderSettings as ModelSettings } from '@dsbotdeck/provider-settings'"],
     ["  const advanced = resolvedPage === 'models' && id === 'advanced' && hasSection(dsh, 'models')", "  const advanced = resolvedPage === 'models' && typeof id === 'string' && (id === 'advanced' || id.startsWith('advanced:') || id === 'add' || id === 'custom' || id.startsWith('provider:') || id.startsWith('new:')) && hasProviders"],
@@ -48,6 +51,7 @@ const SCOPE_EDITS = new Map([
     ["    ...(bot ? ['browser'] : []),\n    ...(bot && roster.computer?.enabled === true ? ['computer'] : []),\n", ''],
   ]],
   ['ds-bot/src/client/team-actions.js', [
+    ["      ...(options.files?.length ? { files: options.files } : {}),", "      ...(options.files?.length ? { files: options.files } : {}),\n      ...(options.mode === 'queue' || options.mode === 'steer' ? { mode: options.mode } : {}),"],
     ["import { noteClientError } from './diagnostics.js'", "import { noteClientError } from './diagnostics.js'\nimport { readExtraPage } from '@dsbotdeck/extra-read'\nimport { remoteReadMode } from '@dsbotdeck/remote-capabilities'"],
     ["    readTask: (botId, taskId, cursor, steps = false) => call('bot-task-read', { botId, taskId, ...(cursor ? { cursor } : {}), ...(steps ? { steps: true } : {}) }),", "    readTask: (botId, taskId, cursor, steps = false) => { const mode = remoteReadMode(roster.getSnapshot()); return readExtraPage(call, 'extra-task-read', { botId, taskId, ...(cursor ? { cursor } : {}), ...(steps ? { steps: true } : {}), fullMessages: mode.fullMessages }, () => call('bot-task-read', { botId, taskId, ...(cursor ? { cursor } : {}), ...(steps ? { steps: true } : {}) }), mode.state) },"],
     ["    exchange: (a, b) => call('exchange', { a, b }).catch(() => []),", "    exchange: (a, b) => call('exchange', { a, b }),"],

@@ -19,8 +19,9 @@
 | 工具审批、学习提案 | 已复用`ApprovalCard`、`ProposalCard` | 仅允许一次/拒绝；学习审批逐设备授权和历史时间位置保留，不借原本机审批快捷键扩大权限 |
 | 连续失败与重试、协作提示 | 协作已复用原`EventLine` | 用户要求连续失败默认计数折叠；原FailureCell依赖本机轮次节点且没有等价分组，保留真实诊断记录，不猜失败代码 |
 | 私聊持续目标 | 原`goal.js`面向群目标/本机Agent，语义不同 | 保留/goal进入Bot设置、仅有效steer可运行、手动恢复及原目标回执；不恢复置顶目标条 |
-| 模型服务商与高级参数 | 主UI导航沿用`v0.4.0`；服务商列表/详情、模型列表、重试编辑器直接只读加载`v0.4.3`的`providers-page.js`、`model-editor.js`、`retry-editor.js` | `ProviderSession`接官方详情/差量保存协议，回显真实值、保留未知模型字段及revision；手机配对才可用高级页，浏览器只读基础目录。断线/隐藏/未知结果锁与原目标核对继续保留。旧服务器走原ModelSettings，不猜参数 |
-| Bot、群聊、服务器设置与详情 | 已复用原`Overlays`、设置、详情、任务面板 | 只隐藏明确排除的电脑/浏览器接管；顶部名称快捷设置、头像详情保留用户要求 |
+| 模型服务商与高级参数 | 设置导航及服务商列表/详情、模型列表、重试编辑器直接只读加载`v0.4.3`的`settings.js`、`providers-page.js`、`model-editor.js`、`retry-editor.js` | `ProviderSession`接官方详情/差量保存协议，回显真实值、保留未知模型字段及revision；手机配对才可用高级页，浏览器只读基础目录。断线/隐藏/未知结果锁与原目标核对继续保留。旧服务器走原ModelSettings，不猜参数 |
+| Bot、群聊、服务器设置与详情 | 设置导航/搜索、通用基础/高级、Bot/群聊、定时任务、连接器/IM、能力/外观使用`v0.4.3`原组件，详情与任务容器仍使用主UI | `RemoteSettings`绑定远程生命周期和配对能力；设备页只展示当前授权，宿主专属账户/插件/隐私/API用明确说明；不开放电脑/浏览器接管。共享菜单/定时任务/外观状态归并单实例 |
+| 统一消息与归档 | 增补`extra-defaults-set/extra-bot-set`及原`Row/Card/Switch` | 统一方式与默认归档放通用基础；Bot仅继承/覆盖归档。`ExtraSettingsLedger`保存未知时跨导航保持锁，显式读取原对象核对；主进程严格字段检查。普通文字按原`submitModeForKey`发送，附件保留既有服务器方式 |
 | 主题、语言、Bot图标 | 已复用原`ThemeCard`、词典、`createLocale`、`BotMark`/`CharacterGrid` | **本轮修复** `createDeckLocale`禁用原网页语言存储，三个Deck窗口采用本机统一选择，默认自动跟随设备语言且手动选择优先，语言列表也直接复用原LANGUAGE_OPTIONS；不修改服务器prefs或Bot回复语言 |
 | 多服务器树、隧道更换、配对图像、宠物、窗口与背景设置 | 上游单Host客户端没有等价实现；图标和主题素材已复用 | 保留用户确认的多服务器身份隔离、五类本机设置、窗口尺寸冻结、全窗口背景和宠物规则 |
 
@@ -30,6 +31,6 @@
 
 `scripts/ui-resolver.mjs`统一正式构建与CI回归的模块解析，返回Vite规范化路径；Windows反斜杠别名与正斜杠相对导入必须共享词典等状态模块。构建遇到同一模块的重复路径身份即失败，语言回归验证实际打包后的跨入口调用。
 
-模型组件独立固定 `v0.4.3` / `5a9dc8d3dc9e2dc22679a97e7028476ace62640c`，`scripts/provider-ui.mjs`从明确的Git对象只读加载，不复制整页源码，也不使用相邻合并中的工作树。`paintProviderComponents`只适配只读/在途/刷新结算；共享控件仍回到主UI。新版词条由`provider-locale.js`读取现有Deck语言状态，不新建locale服务。安装包另存该组件版本的许可和来源清单。
+远程设置组件（含模型页）独立固定 `v0.4.3` / `5a9dc8d3dc9e2dc22679a97e7028476ace62640c`，`scripts/provider-ui.mjs`从明确的Git对象只读加载，不复制整页源码，也不使用相邻未提交的工作树。`paintSettingsComponents/paintProviderComponents`仅适配远程能力、生命周期、增补入口与必要样式切片；请求通道、弹窗键盘栈、语言和其余共享控件回到主UI，外观/模型菜单/定时任务通过同一虚拟ID供所有入口消费。新版词条由`provider-locale.js`读取现有Deck语言状态，不新建locale服务。安装包另存该版本的许可和来源清单（`components.purpose: remote-settings`），沿用`DSBOT_PROVIDER_SOURCE`及原许可目录。
 
-权限拒绝时清除正文并阻止迟到回包，切换目标不串用资源；模型设置仅新增已核对官方`provider-detail/provider-save`接线，未安装依赖或改变配对身份。真实构建与回归由CI执行，实际视觉、中文设置和远程联动仍需Windows现场核对。
+权限拒绝时清除正文并阻止迟到回包，切换目标不串用资源；本轮仅扩展已核对的默认设置/归档固定写端点，未安装依赖、修改服务端或改变配对身份。真实构建与回归由CI执行，实际视觉、中文设置和远程联动仍需Windows现场核对。

@@ -50,6 +50,80 @@ export function paintComponents(source, name) {
   return null
 }
 
+export const SETTINGS_UI_FILES = Object.freeze([
+  'settings.js', 'settings-pages.js', 'settings-overview.js', 'settings-palette.js', 'settings-tour.js', 'settings-preferences.js',
+  'bot-settings.js', 'group-settings.js', 'bot-models-page.js', 'local-agents-page.js', 'create-bot.js', 'kept-private.js',
+  'schedules.js', 'agent-cards.js', 'permission-picker.js', 'model-menu.js', 'capability-settings.js',
+  'connectors-page.js', 'connectors.js', 'im-page.js', 'secret-card.js', 'services-settings.js',
+  'appearance-page.js', 'appearance.js', 'enter-key.js', 'about.js', 'feedback.js', 'usage-page.js', 'styles.js',
+])
+
+// 设置组件读取固定正式版；状态模块及请求通道由解析器归并到主UI。
+export function paintSettingsComponents(source, name) {
+  let text = source.replaceAll('\r\n', '\n')
+  if (name === 'styles.js') {
+    const css = componentPart(text, '/* Bot settings: fields,', '/* Under a Windows title bar our own switch')
+      + componentPart(text, '/* Narrow cards (', '/* iOS zooms the whole page')
+    return "import { SPRING_SHAPE, SPRING_TAP, SPRING_POP, spring } from './motion.js'\nexport const SETTINGS_CSS = `" + css + '`\n'
+  }
+  if (name === 'settings-pages.js') {
+    for (const [component, file] of [['ApiPage', 'api-page'], ['BrowserPage', 'browser-settings'], ['ComputerPage', 'computer'],
+      ['PhonePage', 'phone-page'], ['PluginsPage', 'plugins-page'], ['PrivacyPage', 'privacy-page'], ['ShortcutsPage', 'shortcuts-page']]) {
+      text = replace(text, `export { ${component} } from './${file}.js'`, `export { ${component} } from '@dsbotdeck/settings-boundary'`)
+    }
+    text = replace(text, "export { ProviderPage, ProvidersPage } from './providers-page.js'", "export { ProviderSettings as ProviderPage, ProviderSettingsList as ProvidersPage } from '@dsbotdeck/provider-settings'")
+  }
+  if (name === 'settings.js') {
+    text = replace(text, "import { runningEnterMode } from './enter-key.js'", "import { runningEnterMode } from './enter-key.js'\nimport { DefaultExtras } from '@dsbotdeck/settings-extras'\nimport { LimitedSettingsPage, AppearanceNote } from '@dsbotdeck/settings-boundary'")
+    text = replace(text, "import { requestWindowReload } from './reload-action.js'\n", '')
+    text = replace(text, "requestWindowReload({ onBlocked: (reason) => { setError(reason) } })", 'actions.deckSettingsReload()')
+    text = replace(text, '  const partPage = (key) => {', "  const partPage = (key) => {\n    if (!actions.deckSettingsRead(key)) return h(LimitedSettingsPage, { page: key })")
+    text = replace(text, "    && (key !== 'shortcuts' || ownWindow)", "    && (key !== 'shortcuts' || ownWindow)\n    && actions.deckSettingsPage(key)")
+    text = replace(text, "tools: 'computer', guide: 'overview'", "tools: 'capabilities', guide: 'overview'")
+    text = replace(text, "        : dshItem(dsh, 'composer-enter')),", "        : dshItem(dsh, 'composer-enter')) : null,\n      h(DefaultExtras, { roster, actions, Row: SetRow, Switch })),")
+    text = replace(text, "      !basicDsh.includes('composer-enter')", "      actions.deckEnterMode ? (!basicDsh.includes('composer-enter')")
+    text = replace(text, "        shown === 'appearance' ? h(AppearancePage,", "        shown === 'appearance' ? h(AppearanceNote) : null,\n        shown === 'appearance' ? h(AppearancePage,")
+    text = replace(text, "id === 'add' || id === 'custom' || /^(?:provider|new):./.test(id)", "id === 'advanced' || id === 'add' || id === 'custom' || /^(?:provider|new|advanced):./.test(id)")
+    text = replace(text, "const readOnly = Boolean(roster?.readOnly)\n  const inAgentMode", "const readOnly = Boolean(roster?.readOnly) || !actions.deckSettingsWrite('set-prefs')\n  const inAgentMode")
+    // 多节同页仍由上游负责；完整详情的生命周期与旧服务器兼容交给既有适配器。
+    text = replace(text, "h(ProviderPage, { key: providerRoute, route: providerRoute, actions, roster })", "h(ProviderPage, { key: providerRoute, route: providerRoute, actions, roster, Section: SetSection, leaving })")
+  }
+  if (name === 'bot-settings.js') {
+    text = replace(text, "import { t } from './i18n.js'", "import { t } from './i18n.js'\nimport { PrivateGoalSettings } from '@dsbotdeck/private-goal'\nimport { BotExtras } from '@dsbotdeck/settings-extras'")
+    text = replace(text, '    h(BotComputerCard, { bot, roster, actions, run, Card, Row, disabled: readOnly }),\n', '')
+    text = replace(text, "    h(Card, { title: t('Profile') },", "    h(PrivateGoalSettings, { key: bot.id, botId: bot.id, Card }),\n    h(BotExtras, { bot, roster, actions, Card, Row }),\n    h(Card, { title: t('Profile') },")
+    text = replace(text, 'h(BotCapabilitiesCard, { bot, roster, actions, run, Card, disabled: readOnly })', "h(BotCapabilitiesCard, { bot, roster, actions, run, Card, disabled: readOnly || !actions.deckSettingsWrite('bot-capability') })")
+    text = replace(text, 'h(RunModeCard, { bot, roster, actions, run, Card, disabled: readOnly }', "h(RunModeCard, { bot, roster, actions, run, Card, disabled: readOnly || !actions.deckSettingsWrite('local-agents') }")
+  }
+  if (name === 'bot-settings.js' || name === 'group-settings.js') {
+    text = text.replaceAll('disabled: readOnly, onChange: pinned', "disabled: readOnly || !actions.deckSettingsWrite('set-flags'), onChange: pinned")
+    text = text.replaceAll('disabled: readOnly, onChange: hidden', "disabled: readOnly || !actions.deckSettingsWrite('set-flags'), onChange: hidden")
+    text = text.replaceAll('Section: Card, disabled: readOnly })', "Section: Card, disabled: readOnly || !actions.deckSettingsWrite('set-chat-background') })")
+    text = text.replaceAll("className: 'bt-avatar-trigger', disabled: readOnly,", "className: 'bt-avatar-trigger', disabled: readOnly || !actions.deckSettingsWrite('avatar-import'),")
+  }
+  if (name === 'settings-palette.js') {
+    text = replace(text, 'export const SEARCH_ENTRIES = [', `export const SEARCH_ENTRIES = [
+  { id: 'running-enter', label: 'Enter while running', group: 'General', page: 'general', icon: 'general', deckEnterMode: true, keywords: 'queue steer Enter 运行中 回车 排队 引导' },
+  { id: 'message-default', label: 'Default message delivery', group: 'General', page: 'general', icon: 'general', deckDefaults: true, keywords: 'queue steer DSH 默认消息 发送方式 排队 引导' },
+  { id: 'archive-default', label: 'Archive inactive sessions by default', group: 'General', page: 'general', icon: 'general', deckDefaults: true, keywords: 'archive inactive 默认归档 非活跃 会话' },`)
+    text = replace(text, "...SEARCH_ENTRIES.filter(entry => pageAvailable(entry.page)", "...SEARCH_ENTRIES.filter(entry => (!entry.deckDefaults || roster.extras?.defaults?.schema === 1) && (!entry.deckEnterMode || dsh?.deckEnterMode === true) && pageAvailable(entry.page)")
+  }
+  if (name === 'group-settings.js') text = replace(text, 'h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly })', 'h(GroupPermission, { room, catalog: roster.permissions, update, disabled: readOnly || !actions.deckPermission })')
+  if (name === 'settings-overview.js') {
+    text = replace(text, 'h(KeyEditor, { provider, apply, actions, compact: true })', "h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => navigate('models', `provider:${provider.id}`) }, t('Open'))")
+  }
+  if (['appearance-page.js', 'bot-models-page.js', 'capability-settings.js', 'connectors-page.js', 'im-page.js', 'secret-card.js'].includes(name)) {
+    const endpoint = { 'appearance-page.js': 'set-prefs', 'bot-models-page.js': 'update-bot', 'capability-settings.js': 'capability-save',
+      'connectors-page.js': 'connector-set', 'im-page.js': 'im-update', 'secret-card.js': 'secret-store' }[name]
+    const anchor = 'const readOnly = Boolean(roster?.readOnly)'
+    if (text.split(anchor).length !== (name === 'im-page.js' ? 3 : 2)) throw new Error(`上游设置只读结构已变化：${name}`)
+    text = text.replaceAll(anchor, `${anchor} || !actions.deckSettingsWrite('${endpoint}')`)
+  }
+  if (name === 'local-agents-page.js') text = replace(text, 'export function LocalAgentsPage({ run, Row, readOnly = false }) {', "export function LocalAgentsPage({ run, Row, actions, readOnly = false }) {\n  const call = actions.deckSettingsCall\n  readOnly = readOnly || !actions.deckSettingsWrite('local-agent-add')")
+  if (name === 'settings.js') text = replace(text, 'h(LocalAgentsPage, { run, Section: SetSection, Row: SetRow, readOnly:', 'h(LocalAgentsPage, { actions, run, Section: SetSection, Row: SetRow, readOnly:')
+  return text
+}
+
 // v0.4.3原模型设置保留完整呈现；只补远程只读、在途操作与刷新结算边界。
 export function paintProviderComponents(source, name) {
   let text = source.replaceAll('\r\n', '\n')

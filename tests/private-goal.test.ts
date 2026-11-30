@@ -22,13 +22,13 @@ test('仅声明过的当前Bot私聊出现目标入口，旧段、后台、群�
   const inherited = Object.create(value.byId)
   assert.equal(privateGoalTarget({ ...value, byId: inherited }, 'bot-a'), null)
 })
-test('目标只在有效steer下可启动或恢复，独立方式优先且DSH默认不推定为steer', () => {
+test('目标仅统一基础steer可启动或恢复，忽略废弃Bot方式且DSH默认不推定为steer', () => {
   for (const mode of [undefined, null, 'inherit', 'queue', 'steer']) {
     for (const defaultMode of [undefined, null, 'queue', 'steer']) {
       const value = roster()
       const current = { ...value.byId['bot-a'], extras: { goal: goal(), messageMode: mode } }
       const configured = { ...value, extras: { ...value.extras, defaults: { messageMode: defaultMode } }, byId: { ...value.byId, 'bot-a': current } }
-      const expected = mode === 'steer' || mode !== 'queue' && defaultMode === 'steer'
+      const expected = defaultMode === 'steer'
       assert.equal(privateGoalCanRun(configured, 'bot-a'), expected, `Bot=${mode}, defaults=${defaultMode}`)
       assert.equal(privateGoalCanRun(configured, 'part-a'), false)
       assert.equal(privateGoalCanRun({ ...configured, extras: {} }, 'bot-a'), false)

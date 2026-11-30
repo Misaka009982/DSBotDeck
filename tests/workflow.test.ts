@@ -20,6 +20,8 @@ test('Windows 工作流使用独立同级源码、固定上游与最小凭据权
   assert.ok(text.includes(`DSBOT_PROVIDER_REF: '${PROVIDER_UI_COMMIT}'`))
   assert.ok(text.includes('path: DS-Bot-Providers'))
   assert.ok(text.includes('$receipt.components[0].commit -ne $providerSha'))
+  assert.ok(text.includes("$receipt.components[0].purpose -ne 'remote-settings'"))
+  assert.ok(text.includes("'ds-bot/src/client/settings.js' -notin $receipt.components[0].files.path"))
   assert.ok(text.includes("node-version: '24.10.0'"))
   assert.equal(text.includes('pull_request_target:'), false); assert.equal(text.includes('secrets.'), false)
 })
