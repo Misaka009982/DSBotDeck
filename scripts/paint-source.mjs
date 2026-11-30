@@ -15,10 +15,10 @@ const SCOPE_EDITS = new Map([
     ["    className: 'bt-mini dsb-tool-copy',", "    className: 'bt-mini dsb-tool-copy', disabled,"],
   ]],
   ['ds-bot/src/client/settings.js', [
-    ["import { ProvidersPage } from './providers-page.js'", "import { ProvidersPage } from './providers-page.js'\nimport { ModelSettings } from '@dsbotdeck/model-settings'"],
-    ["  const advanced = resolvedPage === 'models' && id === 'advanced' && hasSection(dsh, 'models')", "  const advanced = resolvedPage === 'models' && typeof id === 'string' && (id === 'advanced' || id.startsWith('advanced:')) && hasProviders"],
+    ["import { ProvidersPage } from './providers-page.js'", "import { ProviderSettingsList as ProvidersPage, ProviderSettings as ModelSettings } from '@dsbotdeck/provider-settings'"],
+    ["  const advanced = resolvedPage === 'models' && id === 'advanced' && hasSection(dsh, 'models')", "  const advanced = resolvedPage === 'models' && typeof id === 'string' && (id === 'advanced' || id.startsWith('advanced:') || id === 'add' || id === 'custom' || id.startsWith('provider:') || id.startsWith('new:')) && hasProviders"],
     ["advanced: hasSection(dsh, 'models') ? () => actions.openSettings('models', 'advanced') : null", "advanced: () => actions.openSettings('models', 'advanced')"],
-    ["advanced ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: 'models' })) : null", "advanced ? h(ModelSettings, { actions, initialProvider: id.startsWith('advanced:') ? id.slice(9) : '', leaving }) : null"],
+    ["advanced ? h('div', { className: 'bt-dsh-section' }, dsh.renderSlot('settings.section', { close }, { only: 'models' })) : null", "advanced ? h(ModelSettings, { key: id, actions, route: id, roster, Section: SetSection, leaving }) : null"],
     ["hasAdvancedModels: hasSection(dsh, 'models')", 'hasAdvancedModels: hasProviders'],
     ["pages: [['computer', 'Computer use'], ['browser', 'Browser'], ['capabilities', 'Capabilities'], ['secrets', 'Secrets']]", "pages: [['browser', 'Browser'], ['capabilities', 'Capabilities'], ['secrets', 'Secrets']]"],
     ["tools: 'computer', guide: 'overview'", "tools: 'capabilities', guide: 'overview'"],

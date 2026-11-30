@@ -3,6 +3,7 @@
 import path from 'node:path'
 import { normalizePath } from 'vite'
 import { adaptUiSource, UI_PACKAGES } from './upstream.mjs'
+import { loadProviderSource, resolveProviderSource } from './provider-ui.mjs'
 /**
  * @param {string} clientRoot
  * @param {string} sourceRoot
@@ -13,6 +14,8 @@ export function uiResolver(clientRoot, sourceRoot) {
     name: 'dsbotdeck-ui-resolver',
     enforce: 'pre',
     async resolveId(specifier, importer) {
+      const provider = resolveProviderSource(specifier, importer, clientRoot, sourceRoot)
+      if (provider !== null) return provider.startsWith('\0') ? provider : normalizePath(provider)
       const adapted = adaptUiSource(specifier, importer, clientRoot, sourceRoot)
       // Vite的相对导入使用正斜杠；Windows别名也必须返回相同ID，避免状态模块重复。
       if (adapted !== null) return normalizePath(adapted)
@@ -22,6 +25,7 @@ export function uiResolver(clientRoot, sourceRoot) {
       }
       return null
     },
+    load(id) { return loadProviderSource(id, clientRoot, sourceRoot) },
     buildEnd(error) {
       if (error) return
       const modules = new Map()

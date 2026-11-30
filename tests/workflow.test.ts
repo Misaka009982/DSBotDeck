@@ -3,6 +3,7 @@
 import { strict as assert } from 'node:assert'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
+import { PROVIDER_UI_COMMIT } from '../scripts/provider-ui.mjs'
 import { REFERENCE_COMMIT } from '../scripts/upstream.mjs'
 const workflow = () => readFile(new URL('../.github/workflows/build.yml', import.meta.url), 'utf8')
 test('Windows 工作流使用独立同级源码、固定上游与最小凭据权限', async () => {
@@ -14,8 +15,11 @@ test('Windows 工作流使用独立同级源码、固定上游与最小凭据权
   assert.ok(text.includes('repository: Fei-Craft/DS-Bot'))
   assert.ok(text.includes(`DSBOT_UPSTREAM_REF: '${REFERENCE_COMMIT}'`))
   assert.ok(text.includes('ref: ${{ inputs.upstream_ref || env.DSBOT_UPSTREAM_REF }}'))
-  assert.equal((text.match(/persist-credentials: false/g) ?? []).length, 2)
-  assert.equal((text.match(/uses: actions\/[a-z-]+@[a-f0-9]{40}/g) ?? []).length, 4)
+  assert.equal((text.match(/persist-credentials: false/g) ?? []).length, 3)
+  assert.equal((text.match(/uses: actions\/[a-z-]+@[a-f0-9]{40}/g) ?? []).length, 5)
+  assert.ok(text.includes(`DSBOT_PROVIDER_REF: '${PROVIDER_UI_COMMIT}'`))
+  assert.ok(text.includes('path: DS-Bot-Providers'))
+  assert.ok(text.includes('$receipt.components[0].commit -ne $providerSha'))
   assert.ok(text.includes("node-version: '24.10.0'"))
   assert.equal(text.includes('pull_request_target:'), false); assert.equal(text.includes('secrets.'), false)
 })

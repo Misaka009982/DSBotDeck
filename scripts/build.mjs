@@ -9,6 +9,7 @@ import { paintSource } from './paint-source.mjs'
 import { createAppIcons, ICON_SOURCE_FILES } from './app-icons.mjs'
 import { BOOTSTRAP_ID, bootstrapText, inside, readUpstream, sourceReceipt, UI_PACKAGES } from './upstream.mjs'
 import { uiResolver } from './ui-resolver.mjs'
+import { loadProviderSource, PROVIDER_UI_PREFIX, providerSourceReceipt, providerUiRoot, readProviderSource } from './provider-ui.mjs'
 
 const clientRoot = fileURLToPath(new URL('../', import.meta.url))
 const upstream = await readUpstream(clientRoot)
@@ -23,7 +24,7 @@ const plugin = () => ({
   ...uiResolver(clientRoot, upstream.root),
   name: 'dsbotdeck-readonly-ui',
   async load(id) {
-    if (id !== BOOTSTRAP_ID) return null
+    if (id !== BOOTSTRAP_ID) return loadProviderSource(id, clientRoot, upstream.root)
     const main = path.join(upstream.root, 'app/ui/src/main.js')
     inputs.add(main)
     return bootstrapText(await readFile(main, 'utf8'))
@@ -35,7 +36,7 @@ const plugin = () => ({
   generateBundle() {
     for (const id of this.getModuleIds()) {
       const clean = id.split('?')[0]
-      if (path.isAbsolute(clean) && inside(upstream.root, clean)) inputs.add(clean)
+      if (clean.startsWith(PROVIDER_UI_PREFIX) || (path.isAbsolute(clean) && inside(upstream.root, clean))) inputs.add(clean)
     }
   },
 })
@@ -109,7 +110,11 @@ const assets = path.join(dist, 'assets')
 await mkdir(assets, { recursive: true })
 await createAppIcons(upstream.root, assets)
 for (const name of ICON_SOURCE_FILES) inputs.add(path.join(upstream.root, name))
-const receipt = await sourceReceipt(upstream, [...inputs])
+const providerRoot = providerUiRoot(clientRoot, upstream.root)
+await mkdir(path.join(dist, 'licenses/DS-Bot-provider-ui'), { recursive: true })
+for (const name of ['LICENSE', 'NOTICE']) await writeFile(path.join(dist, 'licenses/DS-Bot-provider-ui', name), await readProviderSource(providerRoot, name), 'utf8')
+const receipt = { ...await sourceReceipt(upstream, [...inputs].filter(input => !input.startsWith(PROVIDER_UI_PREFIX))),
+  components: [await providerSourceReceipt(providerRoot, [...inputs])] }
 await writeFile(path.join(dist, 'upstream-sources.json'), `${JSON.stringify(receipt, null, 2)}\n`, 'utf8')
 console.log(`DSBotDeck 构建完成；上游 DS-Bot ${receipt.version}，提交 ${receipt.commit ?? '未知（源码目录不含 Git 元数据）'}。`)
 console.log('构建只输出本项目 dist/，没有安装或启动本地 DSH。')

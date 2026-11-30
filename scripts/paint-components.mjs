@@ -49,3 +49,21 @@ export function paintComponents(source, name) {
   }
   return null
 }
+
+// v0.4.3原模型设置保留完整呈现；只补远程只读、在途操作与刷新结算边界。
+export function paintProviderComponents(source, name) {
+  let text = source.replaceAll('\r\n', '\n')
+  if (name !== 'providers-page.js') return text
+  text = replace(text, 'const drafts = new Map()', 'const drafts = new Map()\nexport const clearProviderDrafts = () => drafts.clear()')
+  text = replace(text, '  const writable = detail.writable !== false', '  const writable = detail.writable !== false && actions.providerWritable()')
+  text = replace(text, '  const ready = missing.length === 0 && !badId && !saving', '  const ready = writable && missing.length === 0 && !badId && !saving')
+  text = replace(text, '    if (busy.current) return\n    busy.current = true\n    setSaving(true)\n    void translated(actions.removeProvider(id))', '    if (!writable || busy.current) return\n    busy.current = true\n    setSaving(true)\n    void translated(actions.removeProvider(id))')
+  text = replace(text, '      void actions.refreshModels?.()', '      void Promise.resolve().then(() => actions.refreshModels?.()).catch(() => {})')
+  text = text.replaceAll('disabled: !writable && !customFields', 'disabled: !writable || saving')
+  text = replace(text, "disabled: !writable, onChange: event => setDraft({ displayName: event.target.value })", "disabled: !writable || saving, onChange: event => setDraft({ displayName: event.target.value })")
+  text = replace(text, "value: draft.id, autoFocus: true, placeholder: 'my-gateway'", "value: draft.id, autoFocus: true, disabled: !writable || saving, placeholder: 'my-gateway'")
+  text = replace(text, '      draft, update: setDraft, disabled: !writable || saving, discover,', "      draft, update: setDraft, disabled: !writable || saving || !fields.includes('models'), discover,")
+  text = replace(text, 'disabled: saving, onClick: remove', 'disabled: !writable || saving, onClick: remove')
+  text = replace(text, 'disabled: saving, onClick: () => setConfirmRemove(true)', 'disabled: !writable || saving, onClick: () => setConfirmRemove(true)')
+  return text
+}

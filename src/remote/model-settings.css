@@ -7,4 +7,7 @@
 .deck-model-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;color:var(--bt-ink-2)}
 .deck-model-field .bt-input{width:100%;min-width:0;box-sizing:border-box}
 .deck-model-settings .bt-set-hint{margin:0;overflow-wrap:anywhere}
+.deck-provider-settings{min-width:0}
+.deck-provider-toolbar{display:flex;justify-content:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.deck-provider-settings>.bt-set-hint,.deck-provider-settings>.bt-error{overflow-wrap:anywhere}
 @media(max-width:600px){.deck-model-settings .bt-provider-pair{grid-template-columns:minmax(0,1fr)}}

@@ -62,6 +62,7 @@ export function adaptUiSource(specifier, importer, clientRoot, sourceRoot) {
   if (specifier === '@dsbotdeck/learning-cards') return path.join(clientRoot, 'src/remote/learning-cards.js')
   if (specifier === '@dsbotdeck/learning-model') return path.join(clientRoot, 'src/shared/learning-model.ts')
   if (specifier === '@dsbotdeck/header-actions') return path.join(clientRoot, 'src/remote/header-actions.js')
+  if (specifier === '@dsbotdeck/provider-settings') return path.join(clientRoot, 'src/remote/provider-settings.js')
   if (specifier === '@dsbotdeck/model-settings') return path.join(clientRoot, 'src/remote/model-settings.js')
   if (specifier === '@dsbotdeck/private-goal') return path.join(clientRoot, 'src/remote/private-goal.js')
   if (specifier === '@dsbotdeck/composer-attachments') return path.join(clientRoot, 'src/remote/composer-attachments.js')

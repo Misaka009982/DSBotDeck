@@ -4,6 +4,10 @@
 import { BROWSER_ALLOWED } from '@dsbot/browser-policy'
 import { isComputerOnlyEndpoint, isTeamEndpoint } from '@dsbot/remote-policy'
 import { GATED } from '@dsbot/gated'
+// v0.4.3新增的两个官方服务商端点；浏览器权限仍拒绝详情和配置写入。
+export const PROVIDER_READS = new Set(['provider-detail', 'provider-models'])
+export const PROVIDER_WRITES = new Set(['provider-save', 'provider-add', 'provider-remove'])
+const PROVIDER_ADDITIONS = new Set(['provider-detail', 'provider-save'])
 const LOCAL_ONLY = new Set(['folder-pick', 'computer-user-active', 'computer-permission', 'data-move'])
 // 仅登记已核对的资源和私聊目标操作；权限和对象归属由服务器逐次校验。
 export const EXTRA_READS = new Set(['extra-status', 'extra-messages', 'extra-task-read', 'extra-tool-list', 'extra-tool-detail', 'extra-todos',
@@ -28,6 +32,7 @@ export const computerControl = (endpoint: string): boolean => endpoint.startsWit
 export function endpointPolicy(endpoint: string, mode: 'phone' | 'browser', learningApproval = mode === 'phone'): EndpointPolicy {
   if (endpoint === 'learning-answer') return learningApproval ? 'unlock' : 'denied'
   if (computerControl(endpoint) || isComputerOnlyEndpoint(endpoint) || LOCAL_ONLY.has(endpoint)) return 'denied'
+  if (PROVIDER_ADDITIONS.has(endpoint)) return mode === 'phone' ? endpoint === 'provider-detail' ? 'safe' : 'unlock' : 'denied'
   if (!isTeamEndpoint(endpoint) && !EXTRA_OPERATIONS.has(endpoint)) return 'denied'
   if (endpoint.startsWith('extra-') && !EXTRA_OPERATIONS.has(endpoint)) return 'denied'
   if (mode === 'browser' && !BROWSER_ALLOWED.has(endpoint) && !EXTRA_OPERATIONS.has(endpoint)) return 'denied'

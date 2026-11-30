@@ -1,6 +1,6 @@
 name: Windows 客户端构建
 
-# 本目录作为独立 GitHub 仓库根目录；两个 checkout 保持本机的同级源码布局。
+# 本目录作为独立 GitHub 仓库根目录；主UI与模型设置分别只读检出固定上游版本。
 on:
   push:
     branches:
@@ -43,6 +43,8 @@ jobs:
         working-directory: DSBotDeck
     env:
       DSBOT_UPSTREAM_REF: '7963e66a74f40d23daa288a76cdca72b34e39561'
+      DSBOT_PROVIDER_REF: '5a9dc8d3dc9e2dc22679a97e7028476ace62640c'
+      DSBOT_PROVIDER_SOURCE: '../DS-Bot-Providers'
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
       - name: 检出独立客户端
@@ -57,6 +59,14 @@ jobs:
           repository: Fei-Craft/DS-Bot
           ref: ${{ inputs.upstream_ref || env.DSBOT_UPSTREAM_REF }}
           path: DS-Bot
+          persist-credentials: false
+
+      - name: 只读检出新版模型设置源码
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # 固定 v4 提交
+        with:
+          repository: Fei-Craft/DS-Bot
+          ref: ${{ env.DSBOT_PROVIDER_REF }}
+          path: DS-Bot-Providers
           persist-credentials: false
 
       - name: 准备 Node.js
@@ -84,6 +94,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '无法读取上游提交' }
           $receipt = Get-Content -LiteralPath dist/upstream-sources.json -Raw -Encoding utf8 | ConvertFrom-Json
           if ($receipt.commit -ne $upstreamSha) { throw '打包来源与上游提交不一致' }
+          $providerSha = git -C ../DS-Bot-Providers rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $providerSha -ne $env:DSBOT_PROVIDER_REF) { throw '模型设置源码与固定提交不一致' }
+          if ($receipt.components[0].commit -ne $providerSha -or $receipt.components[0].files.Count -eq 0) { throw '缺少新版模型设置来源记录' }
           $installer = "release/DSBotDeck-Setup-$($package.version)-x64.exe"
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "缺少安装包：$installer" }
 

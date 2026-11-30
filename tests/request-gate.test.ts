@@ -153,6 +153,25 @@ test('模型保存保留手机配对与活动界面边界，浏览器和缓存�
   assert.equal(connection.sent.length, 1)
   for (const mode of ['phone', 'browser'] as const) assert.equal(endpointPolicy('engine-settings-mutate', mode), 'denied')
 })
+test('新版模型详情/探测仍需手机权限，保存回包再次核对原连接及活动页面', async () => {
+  const connection = new BoundFixture(); const gate = new RequestGate()
+  for (const endpoint of ['provider-detail', 'provider-models', 'provider-save', 'provider-add', 'provider-remove']) {
+    assert.equal(endpointPolicy(endpoint, 'browser'), 'denied')
+    assert.notEqual(endpointPolicy(endpoint, 'phone'), 'denied')
+    await assert.rejects(gate.execute(connection, endpoint, {}, { active: () => false }))
+  }
+  assert.equal(connection.sent.length, 0)
+  let active = true
+  connection.call = async (endpoint, payload) => { connection.sent.push({ endpoint, payload }); active = false; return { id: 'relay', revision: 4 } }
+  await assert.rejects(gate.execute(connection, 'provider-detail', { provider: 'relay' }, { active: () => active }), { code: 'RPC_ABORTED' })
+  for (const endpoint of ['provider-save', 'provider-add', 'provider-remove']) {
+    active = true
+    await assert.rejects(gate.execute(connection, endpoint, { provider: 'relay' }, { active: () => active }), { code: 'bot/outcome-unknown' })
+  }
+  assert.equal(connection.sent.length, 4)
+  assert.equal(endpointPolicy('provider-unknown', 'phone'), 'denied')
+  assert.equal(endpointPolicy('engine-settings-mutate', 'phone'), 'denied')
+})
 test('取消额外本机验证后，缓存、取消和失效界面仍不发送', async () => {
   const connection = new BoundFixture(); const gate = new RequestGate()
   await assert.rejects(gate.execute(connection, 'provider-key', {}, { active: () => false }), /切换或隐藏/)
