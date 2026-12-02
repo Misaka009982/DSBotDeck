@@ -48,11 +48,7 @@ export function privateGoalChatTarget(value: unknown, sessionId: unknown): GoalT
   return privateGoalTarget(value, bot?.id, sessionId)
 }
 export function privateGoalCanRun(value: unknown, botId: unknown): boolean {
-  const target = privateGoalTarget(value, botId)
-  if (!target) return false
-  const roster = record(value)
-  const defaults = record(record(roster?.extras)?.defaults)
-  return defaults?.messageMode === 'steer'
+  return privateGoalTarget(value, botId) !== null
 }
 export const goalLive = (goal: PrivateGoal | null): boolean => goal !== null && !['complete', 'stopped'].includes(goal.status)
 export const goalStamp = (goal: PrivateGoal | null): string => JSON.stringify([goal?.id ?? null, goal?.revision ?? null])
@@ -83,7 +79,7 @@ export function goalFailure(value: unknown): string {
     case 'bot/stale': return '目标或当前私聊已变化；输入已保留，请重新读取后核对。'
     case 'bot/busy': return '已有未结束目标或服务器正在处理其他操作，请重新核对。'
     case 'bot/invalid': return '目标参数不符合要求，请检查目标和验收标准。'
-    case 'bot/refused': case 'HTTP_401': case 'HTTP_403': return '服务器拒绝目标操作，请核对设备授权与消息发送方式；启动或恢复目标需要 steer。'
+    case 'bot/refused': case 'HTTP_401': case 'HTTP_403': return '服务器拒绝目标操作，请核对设备授权与服务器版本；旧增补仍可能限制消息发送方式。'
     case 'bot/read-only': return '连接或服务器当前只读，目标操作暂不可用。'
     case 'bot/not-found': return '目标 Bot 或接口已不存在，请核对服务器版本。'
     case 'bot/incompatible': return '服务器目标状态格式不兼容，未使用该回包。'

@@ -72,8 +72,9 @@ test('原逐行差异保留行末换行变化，远程缺旧文本不伪造新�
   const raw = await readFile(new URL('../src/remote/change-view.js', import.meta.url), 'utf8')
   let calls = 0
   const { RecordedChange } = runInNewContext(`${raw.replace(/^import .*\r?\n/gm, '').replace(/^export /gm, '')}\n({ RecordedChange })`, {
-    h, useMemo: (fn: () => unknown) => fn(), computeLineDiff: (...args: unknown[]) => { calls++; return value.computeLineDiff(...args) },
-    CodeSection: 'code-section', DiffFileView: 'diff-file', writeClipboard: () => Promise.resolve(true),
+    h, useMemo: (fn: () => unknown) => fn(), useState: () => [null, () => {}], useEffect: () => {}, isLargeDiff: () => false,
+    computeLineDiff: (...args: unknown[]) => { calls++; return value.computeLineDiff(...args) },
+    FileCodeView: 'code-section', DiffFileView: 'diff-file', TOOL_CSS: '', writeClipboard: () => Promise.resolve(true),
   })
   const missing = RecordedChange({ path: 'a.txt', before: null, after: '新内容', canCopy: () => false })
   assert.equal(calls, 0); assert.equal(nodes(missing).some(node => node.type === 'diff-file'), false)

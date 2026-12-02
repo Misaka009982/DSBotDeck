@@ -3,6 +3,7 @@
 // Copyright 2026 Fei2411 and the DS Bot contributors
 import { Component, createElement as h, Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { ErrorToast } from '@dsbot/client/feedback.js'
+import { TOOL_CSS } from '@dsbot/tool-ui/tool-styles.js'
 import { call } from '@dsbot/client/api.js'
 import { resetExtraReads } from '../shared/extra-read-model.ts'
 import { sessionResourceTarget } from '../shared/resource-model.ts'
@@ -121,6 +122,7 @@ export function App() {
   const visibleShown = shown && (roster.byId[shown] || roster.roomsById[shown]) ? shown : null
   if (!localeReady) return null
   return h(ResourceContext.Provider, { value: { roster, cached: paused, mode: status.mode, epoch, selection: shown, actions, openWorkspace } }, h('div', { className: 'deck-remote-frame' },
+    h('style', null, TOOL_CSS),
     cached ? h('div', { className: 'deck-cache-banner', role: 'status' }, `${status.alias} · 缓存 · 完成状态待确认`, status.error ? h('span', null, status.error) : null) : null,
     h('fieldset', { className: 'deck-remote-controls', disabled: paused },
       h('main', { className: 'dsb-main dsb_centerCol' },

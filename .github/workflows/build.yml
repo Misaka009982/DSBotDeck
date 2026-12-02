@@ -43,7 +43,7 @@ jobs:
         working-directory: DSBotDeck
     env:
       DSBOT_UPSTREAM_REF: '7963e66a74f40d23daa288a76cdca72b34e39561'
-      DSBOT_PROVIDER_REF: '5a9dc8d3dc9e2dc22679a97e7028476ace62640c'
+      DSBOT_PROVIDER_REF: 'eafb1caa20a3861c831c54733ba784d9d2138def'
       DSBOT_PROVIDER_SOURCE: '../DS-Bot-Providers'
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
     steps:
@@ -98,6 +98,7 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $providerSha -ne $env:DSBOT_PROVIDER_REF) { throw '模型设置源码与固定提交不一致' }
           if ($receipt.components[0].commit -ne $providerSha -or $receipt.components[0].files.Count -eq 0) { throw '缺少新版远程设置来源记录' }
           if ($receipt.components[0].purpose -ne 'remote-settings' -or 'ds-bot/src/client/settings.js' -notin $receipt.components[0].files.path) { throw '安装包未接入新版设置导航' }
+          if ('app/ui/src/builtin-tool-views.js' -notin $receipt.components[0].files.path -or 'app/ui/src/myers-diff.js' -notin $receipt.components[0].files.path) { throw '安装包未接入新版文件工具呈现' }
           $installer = "release/DSBotDeck-Setup-$($package.version)-x64.exe"
           if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "缺少安装包：$installer" }
 

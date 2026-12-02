@@ -13,7 +13,7 @@ import { DeckError } from '../src/shared/validation.ts'
 const client = fileURLToPath(new URL('../', import.meta.url)); const source = path.resolve(client, '../DS-Bot')
 const root = providerUiRoot(client, source)
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value))
-const defaults = (mode = 'inherit', archive = false) => ({ schema: 1, defaults: { schema: 1, messageMode: mode, autoArchive: archive } })
+const defaults = (archive = false) => ({ schema: 1, defaults: { schema: 1, autoArchive: archive } })
 interface Node { type: any; props: Record<string, any>; children: any[] }
 const nodes = (value: any): Node[] => Array.isArray(value) ? value.flatMap(nodes) : value?.children ? [value, ...value.children.flatMap(nodes)] : []
 function fixture(raw: string, extra: Record<string, any> = {}) {
@@ -38,7 +38,7 @@ function fixture(raw: string, extra: Record<string, any> = {}) {
   return { load: (expression: string) => runInNewContext(`${code}\n;(${expression})`, globals),
     render: (Component: any, props: any) => { cursor = 0; return Component(props) } }
 }
-test('整套设置由固定v0.4.3对象只读接入，旧聊天及共享状态不产生第二套实例', async () => {
+test('整套设置由固定新版对象只读接入，旧聊天及共享状态不产生第二套实例', async () => {
   for (const name of SETTINGS_UI_FILES) {
     const raw = await readProviderSource(root, name)
     const adapted = paintSettingsComponents(raw, name)
@@ -53,7 +53,7 @@ test('整套设置由固定v0.4.3对象只读接入，旧聊天及共享状态�
   assert.equal(resolveProviderSource('./overlay-hooks.js', PROVIDER_UI_PREFIX + 'settings.js', client, source), path.join(source, 'ds-bot/src/client/overlay-hooks.js'))
   assert.equal(resolveProviderSource('./api.js', PROVIDER_UI_PREFIX + 'appearance-page.js', client, source), path.join(source, 'ds-bot/src/client/api.js'))
 })
-test('原通用页分基础与高级，真实事件保存Enter方式，默认消息与归档放在基础区域', async () => {
+test('原通用页分基础与高级，真实事件保存Enter方式，默认归档放在基础区域', async () => {
   const raw = paintSettingsComponents(await readProviderSource(root, 'settings.js'), 'settings.js')
   const env = fixture(raw); const { GeneralPage } = env.load('{ GeneralPage }')
   const writes: any[] = []
@@ -72,6 +72,27 @@ test('原通用页分基础与高级，真实事件保存Enter方式，默认消
   props.actions.deckEnterMode = false
   assert.equal(nodes(env.render(GeneralPage, props)).some(node => node.props.label === 'Enter while running'), false)
 })
+test('增补基础页不显示消息方式，新旧回包均能独立保存默认归档', async () => {
+  const raw = await readFile(new URL('../src/remote/settings-extras.js', import.meta.url), 'utf8')
+  for (const legacy of [undefined, 'steer']) {
+    const writes: any[] = []
+    const context = { epoch: 1, mode: 'phone', cached: false, roster: {} }
+    const env = fixture(raw, { ExtraSettingsLedger, extraDefaults, extraSettingsKey,
+      useContext: () => context, useSyncExternalStore: () => {}, text: (en: string) => en, hostText: (text: string) => text,
+      call: async (endpoint: string, payload: any) => { writes.push({ endpoint, payload }); return defaults(payload.autoArchive) },
+      document: { visibilityState: 'visible', body: { hasAttribute: () => false } } })
+    const { DefaultExtras } = env.load('{ DefaultExtras }')
+    const tree = env.render(DefaultExtras, { roster: { extras: { schema: 1, defaults: { schema: 1, autoArchive: true, messageMode: legacy } } }, actions: {}, Row: 'row', Switch: 'switch' })
+    tree.props.ref.current = { isConnected: true, closest: () => null }
+    assert.equal(nodes(tree).some(node => node.type === 'select'), false)
+    assert.equal(nodes(tree).some(node => node.props.label === 'Default message delivery'), false)
+    const toggle = nodes(tree).find(node => node.type === 'switch')!
+    assert.equal(toggle.props.on, true)
+    await toggle.props.onChange(false)
+    assert.deepEqual(writes, [{ endpoint: 'extra-defaults-set', payload: { autoArchive: false } }])
+  }
+})
+
 test('原设置导航保留团队/连接分类与服务商详情，电脑接管不出现在导航', async () => {
   const env = fixture(paintSettingsComponents(await readProviderSource(root, 'settings.js'), 'settings.js'))
   const { SettingsDialog } = env.load('{ SettingsDialog }')
@@ -89,20 +110,24 @@ test('原设置导航保留团队/连接分类与服务商详情，电脑接管�
 })
 test('默认设置与Bot归档严格验证回执，Bot旧消息方式和跨字段修改均拒绝', async () => {
   assert.equal(extraDefaults({ schema: 1, defaults: { schema: 2 } }), null)
-  assert.throws(() => extraSettingsPatch('bot-a', { messageMode: 'steer' }), { code: 'bot/invalid' })
+  for (const mode of [undefined, null, 'inherit', 'queue', 'steer']) {
+    assert.throws(() => extraSettingsPatch(null, { messageMode: mode }), { code: 'bot/invalid' })
+    assert.throws(() => extraSettingsPatch('bot-a', { messageMode: mode }), { code: 'bot/invalid' })
+  }
   assert.throws(() => extraSettingsPatch(null, { messageMode: 'steer', autoArchive: true }), { code: 'bot/invalid' })
   assert.deepEqual(extraSettingsPatch('bot-a', { autoArchive: null }), { id: 'bot-a', autoArchive: null })
   const ledger = new ExtraSettingsLedger(); const calls: any[] = []
-  const result = await ledger.save(null, { messageMode: 'steer' }, async (endpoint, payload) => { calls.push({ endpoint, payload }); return defaults('steer') }, () => true)
-  assert.equal(extraDefaults(result)?.messageMode, 'steer')
-  assert.deepEqual(calls, [{ endpoint: 'extra-defaults-set', payload: { messageMode: 'steer' } }])
+  const result = await ledger.save(null, { autoArchive: true }, async (endpoint, payload) => { calls.push({ endpoint, payload }); return defaults(true) }, () => true)
+  assert.equal(extraDefaults(result)?.autoArchive, true)
+  assert.deepEqual(calls, [{ endpoint: 'extra-defaults-set', payload: { autoArchive: true } }])
+  assert.deepEqual(extraDefaults({ schema: 1, defaults: { schema: 1, messageMode: 'steer', autoArchive: false } }), { autoArchive: false })
   await assert.rejects(ledger.save('bot-a', { autoArchive: true }, async () => ({ autoArchive: false }), () => true), { code: 'bot/incompatible' })
   assert.ok(ledger.unknown.has(extraSettingsKey('bot-a')))
 })
 test('设置结果未知跨页面锁定且不重发，必须读取原对象完整状态才能继续', async () => {
   const ledger = new ExtraSettingsLedger(); let calls = 0
   await assert.rejects(ledger.save('bot-a', { autoArchive: true }, async () => { calls++; throw new Error('断线') }, () => true))
-  await assert.rejects(ledger.save(null, { messageMode: 'queue' }, async () => { calls++; return defaults('queue') }, () => true))
+  await assert.rejects(ledger.save(null, { autoArchive: false }, async () => { calls++; return defaults() }, () => true), { code: 'bot/refused' })
   assert.equal(calls, 1)
   await assert.rejects(ledger.reconcile('bot-a', async () => ({ unchanged: true }), () => true), { code: 'bot/incompatible' })
   assert.ok(ledger.unknown.has(extraSettingsKey('bot-a')))
@@ -122,7 +147,7 @@ test('设置提交前隐藏不发送，写后隐藏和同时点击保持单次�
   assert.equal(calls, 0)
   const pending = ledger.save(null, { autoArchive: true }, async () => { calls++; return new Promise(done => { resolve = done }) }, () => active)
   await assert.rejects(ledger.save(null, { autoArchive: false }, async () => { calls++; return defaults() }, () => active))
-  active = false; resolve(defaults('inherit', true))
+  active = false; resolve(defaults(true))
   await assert.rejects(pending, { code: 'bot/outcome-unknown' })
   assert.equal(calls, 1); assert.equal(ledger.pending, false); assert.ok(ledger.unknown.has(extraSettingsKey(null)))
 })

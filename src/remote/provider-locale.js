@@ -10,7 +10,7 @@ import { FR, HOST_ERRORS_FR } from '@dsbot/provider-ui/locales/fr.js'
 import { DE, HOST_ERRORS_DE } from '@dsbot/provider-ui/locales/de.js'
 const dictionaries = { zh: ZH, 'zh-TW': convertDict(ZH), ja: JA, ko: KO, es: ES, fr: FR, de: DE }
 const errors = { zh: HOST_ERRORS, 'zh-TW': convertHostErrors(HOST_ERRORS), ja: HOST_ERRORS_JA, ko: HOST_ERRORS_KO, es: HOST_ERRORS_ES, fr: HOST_ERRORS_FR, de: HOST_ERRORS_DE }
-const deckLabels = { 'Default message delivery': '默认消息发送方式', 'Archive inactive sessions by default': '默认归档非活跃会话' }
+const deckLabels = { 'Archive inactive sessions by default': '默认归档非活跃会话' }
 const deckLabelsTraditional = convertDict(deckLabels)
 export { language }
 export { dateLocale } from '@dsbot/client/i18n.js'

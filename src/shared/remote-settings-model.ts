@@ -5,10 +5,10 @@ export const EXTRA_SETTING_WRITES = new Set(['extra-defaults-set', 'extra-bot-se
 const phonePages = new Set(['local-agents', 'connectors', 'im', 'deepseek-services', 'capabilities', 'secrets'])
 export const settingsPageAvailable = (page: string): boolean => !['computer', 'browser'].includes(page)
 export const settingsPageReadable = (page: string, mode: string): boolean => mode === 'phone' || !phonePages.has(page)
-export function extraDefaults(value: unknown): { messageMode: 'inherit' | 'queue' | 'steer'; autoArchive: boolean } | null {
+export function extraDefaults(value: unknown): { autoArchive: boolean } | null {
   const root = record(value); const defaults = record(root?.defaults)
-  if (root?.schema !== 1 || defaults?.schema !== 1 || !['inherit', 'queue', 'steer'].includes(String(defaults.messageMode)) || typeof defaults.autoArchive !== 'boolean') return null
-  return { messageMode: defaults.messageMode as 'inherit' | 'queue' | 'steer', autoArchive: defaults.autoArchive }
+  if (root?.schema !== 1 || defaults?.schema !== 1 || typeof defaults.autoArchive !== 'boolean') return null
+  return { autoArchive: defaults.autoArchive }
 }
 export const extraSettingsKey = (botId: string | null): string => JSON.stringify(botId === null ? ['defaults'] : ['bot', botId])
 export function extraSettingsPatch(botId: string | null, value: unknown): Record<string, unknown> {
@@ -17,8 +17,7 @@ export function extraSettingsPatch(botId: string | null, value: unknown): Record
   if (!patch || Object.keys(patch).length !== 1) throw new DeckError('bot/invalid', '请选择一项设置。')
   const [key] = Object.keys(patch)
   if (key === 'autoArchive' && (typeof patch[key] === 'boolean' || botId !== null && patch[key] === null)) return { ...(botId === null ? {} : { id: botId }), autoArchive: patch[key] }
-  if (botId === null && key === 'messageMode' && ['inherit', 'queue', 'steer'].includes(String(patch[key]))) return { messageMode: patch[key] }
-  throw new DeckError('bot/invalid', 'Bot 单独消息方式不可修改，请使用通用基础设置。')
+  throw new DeckError('bot/invalid', '增补设置仅支持归档，消息发送方式由上游输入框决定。')
 }
 type Call = (endpoint: string, payload: unknown) => Promise<unknown>
 export class ExtraSettingsLedger {

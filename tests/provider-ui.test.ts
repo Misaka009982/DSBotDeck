@@ -33,7 +33,7 @@ function hooks(extra: Record<string, any> = {}) {
     structuredClone, setTimeout: () => 1, clearTimeout: () => {},
     SPRING_SHAPE: { duration: 120, easing: 'ease' }, SPRING_TAP: { duration: 120, easing: 'ease' }, reducedMotion: () => true,
     PlusIcon: 'plus', CheckIcon: 'check', SearchIcon: 'search', RefreshIcon: 'refresh', TextIcon: 'text', ImageIcon: 'image', TrashIcon: 'trash', CloseIcon: 'close', GripIcon: 'grip', ChevronDownIcon: 'chevron',
-    SelectMenu: 'select', BotAvatar: 'avatar', KeyIcon: 'key', MaskedInput: 'masked', EyeIcon: 'eye', HideIcon: 'hide', ChevronRightIcon: 'chevron-right', ProviderLogo: 'logo', matchProviderId: () => '', isLocalRoute: () => false,
+    SelectMenu: 'select', BotAvatar: 'avatar', KeyIcon: 'key', MaskedInput: 'masked', EyeIcon: 'eye', HideIcon: 'hide', ChevronRightIcon: 'chevron-right', ProviderLogo: 'logo', PROVIDER_LOGO_CSS: '', matchProviderId: () => '', isLocalRoute: () => false,
     ...extra,
   }
   return { globals, render: (Component: any, props: any): VNode => { cursor = 0; effects = []; const tree = Component(props); for (const run of effects) run(); return tree }, close: () => { for (const slot of slots) slot.cleanup?.() } }

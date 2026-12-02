@@ -60,11 +60,12 @@ test('增补写入只走固定端点与原上下文，发送后切换或取消�
     }
   }
 })
-test('默认消息与归档仅开放固定字段，逐设备授权与Bot旧消息方式继续拒绝', async () => {
+test('增补仅开放默认与Bot归档，旧消息方式和逐设备授权拒绝', async () => {
   for (const mode of ['phone', 'browser'] as const) {
     const connection = new BoundFixture(); connection.mode = mode
     const gate = new RequestGate()
-    await gate.execute(connection, 'extra-defaults-set', { messageMode: 'steer' }, { active: () => true })
+    await gate.execute(connection, 'extra-defaults-set', { autoArchive: true }, { active: () => true })
+    await assert.rejects(gate.execute(connection, 'extra-defaults-set', { messageMode: 'steer' }, { active: () => true }), { code: 'bot/invalid' })
     await gate.execute(connection, 'extra-bot-set', { id: 'bot-a', autoArchive: true }, { active: () => true })
     await assert.rejects(gate.execute(connection, 'extra-bot-set', { id: 'bot-a', messageMode: 'queue' }, { active: () => true }), { code: 'bot/invalid' })
     await assert.rejects(gate.execute(connection, 'extra-defaults-set', { learningApproval: true }, { active: () => true }), { code: 'bot/invalid' })

@@ -33,7 +33,6 @@ function Composer({ sessionId, placeholder, disabled, running, onSend, actions, 
   const menu = useComposerMenu({ sessionId, text, setText, field, disabled, actions, useRoster, onError: setError })
   const enterToSend = useRoster(value => sendsOnEnter(value.prefs))
   const runningEnter = useRoster(value => runningEnterMode(value.prefs))
-  const deliveryDefault = useRoster(value => value.extras?.defaults?.messageMode)
   const submitLock = useRef(false)
   useLayoutEffect(() => { const node = field.current; if (node) { node.style.height = 'auto'; node.style.height = `${node.scrollHeight}px` } }, [text])
   useEffect(() => { if (!disabled) field.current?.focus() }, [sessionId, disabled])
@@ -41,8 +40,8 @@ function Composer({ sessionId, placeholder, disabled, running, onSend, actions, 
     const value = text.trim()
     if (submitLock.current || value === '' && !attachments.hasFiles || disabled || attachments.blocked || menu.isBlocked()) return
     // 现有附件协议只接受文字和回执编号，不能伪造逐条steer支持。
-    if (attachments.hasFiles && mode === 'steer' && !['queue', 'steer'].includes(deliveryDefault)) {
-      setError('当前附件协议按服务器基础方式发送。要引导当前轮，请先在通用 → 基础将默认消息发送方式设为 steer。'); return
+    if (attachments.hasFiles && mode === 'steer') {
+      setError('当前附件协议暂不支持逐条插话，请选择排队发送附件，或先发送纯文字插话。'); return
     }
     submitLock.current = true
     setError(null); setText('')

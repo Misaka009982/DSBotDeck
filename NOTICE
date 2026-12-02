@@ -24,15 +24,22 @@ ComposerAttachments 和 Attachments。
 不启动本机 DSH，不复制技能/文件目录或开放未知远程端点。
 src/remote/tool-steps.js、tool-detail.js 与纯呈现模型独立实现气泡间分组、
 真实说明、脱敏参数/输出的有界读取；单项和代码块复用原
-ToolCardShell/CodeSection，历史与保存差异复用 computeLineDiff/DiffFileView，
+ToolCardShell/CodeSection；文件工具、历史与保存差异使用固定 v0.4.5 的
+DiffFileView、Myers 差异与 ANSI 呈现，代码高亮仍共用主 UI 的无全局正文缓存版本。
+参数预览独立标记，缺旧文本不伪造新增；CellErrorBoundary 隔离单张工具卡。
+src/remote/tool-content.js 复用同版 SearchToolView、WebSearchToolView、
+TodoToolView、PresentToolView 的列表正文；只替换外层展开壳和链接有效性检查。
+字段视图、只读原文入口及文本结构校验为 Deck 适配，不生成缺失的结果元数据。
 委派导航复用 SubagentLineageBar/SubagentReadOnlyBar。
 不复制增补工作树或不可用的 Agents 组件，不执行记录里的命令。
-src/remote/remote-settings.js 复用 v0.4.3 的 SettingsDialog、设置分类与搜索、
+src/remote/remote-settings.js 复用 v0.4.5 的 SettingsDialog、设置分类与搜索、
 通用/外观/Bot/群聊/定时任务/连接器/IM/能力/用量页面及对应样式；
 服务器本机专属设置采用远程说明，状态模块继续共用原实例。
 src/remote/provider-settings.js 复用同版 ProvidersPage/ProviderPage、
 ModelsEditor、RetryEditor、图标和原词条，固定提交为
-5a9dc8d3dc9e2dc22679a97e7028476ace62640c。
+eafb1caa20a3861c831c54733ba784d9d2138def。
+新版模型厂商图标沿用原 provider-logos.js/provider-logo-data.js，相关商标与
+第三方归属由该版 NOTICE 随包保留；仅用于识别提供方，不表示获得其背书。
 scripts/provider-ui.mjs 只读加载该提交的 Git 对象，并在安装包的
 licenses/DS-Bot-provider-ui 保留该版 LICENSE/NOTICE；来源另记在
 upstream-sources.json 的 components。共享控件与语言状态仍复用主UI。

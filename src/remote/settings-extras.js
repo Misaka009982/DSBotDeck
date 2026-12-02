@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// 增补设置使用原Row/Card控件，固定schema协议；不提供Bot独立消息方式。
+// 增补设置使用原Row/Card控件，固定schema协议；仅保留默认与Bot归档。
 import { createElement as h, useContext, useRef, useState, useSyncExternalStore } from 'react'
 import { call } from '@dsbot/client/api.js'
 import { ExtraSettingsLedger, extraDefaults, extraSettingsKey } from '../shared/remote-settings-model.ts'
@@ -49,9 +49,6 @@ export function DefaultExtras({ roster, actions, Row, Switch }) {
   const defaults = extraDefaults(view.value)
   if (!defaults) return null
   return h('div', { ref: view.node, className: 'deck-settings-extras' },
-    h(Row, { label: text('Default message delivery', '默认消息发送方式'), hint: text('Applies to all Bots. Use DSH default follows the composer and Enter while running.', '统一用于所有 Bot。“使用 DSH 默认值”遵循输入框和运行中 Enter 的选择。') },
-      h('select', { className: 'bt-input', value: defaults.messageMode, disabled: view.disabled, 'aria-label': text('Default message delivery', '默认消息发送方式'), onChange: event => view.save({ messageMode: event.target.value }) },
-        [['inherit', text('Use DSH default', '使用 DSH 默认值')], ['queue', text('Queue — wait for the turn', '排队 — 等待下一轮')], ['steer', text('Steer — join the current turn', '引导 — 加入当前轮')]].map(([id, label]) => h('option', { key: id, value: id }, label)))),
     h(Row, { label: text('Archive inactive sessions by default', '默认归档非活跃会话'), hint: text('Keeps the 24-hour limit and active-work protections.', '保留 24 小时限制及运行中任务保护。') },
       h(Switch, { on: defaults.autoArchive, disabled: view.disabled, label: text('Archive inactive sessions by default', '默认归档非活跃会话'), onChange: autoArchive => view.save({ autoArchive }) })), view.note)
 }

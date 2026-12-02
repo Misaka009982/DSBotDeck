@@ -30,9 +30,13 @@ import { createDeckLocale } from ${JSON.stringify(normalizePath(path.join(client
 import { t as providerText, language as providerLanguage } from ${JSON.stringify(normalizePath(path.join(client, 'src/remote/provider-locale.js')))};
 import { parseCapacity } from '@dsbot/provider-ui/model-editor.js';
 import { searchHits } from '@dsbot/settings-ui/settings-palette.js';
+import { langFromPath } from '@dsbot/tool-ui/builtin-tool-views.js';
+import { TOOL_CSS } from '@dsbot/tool-ui/tool-styles.js';
+export const toolLanguage = langFromPath('src/main.ts');
+export const toolDiffStyle = TOOL_CSS.includes('.dsb-diff-gap');
 import { settingsText } from ${JSON.stringify(normalizePath(path.join(client, 'src/remote/settings-boundary.js')))};
 export const settingsSearch = () => searchHits('Enter while running', { roster: { bots: [], rooms: [], models: [] }, dsh: { deckEnterMode: true } }).map(row => row.title);
-export const settingsLabel = () => settingsText('Default message delivery', '默认消息发送方式');
+export const settingsLabel = () => settingsText('Archive inactive sessions by default', '默认归档非活跃会话');
 ${[...modules.keys()].map((id, index) => `import * as page${index} from ${JSON.stringify(id)};`).join('\n')}
 export const shared = [page0, page1, page2].every(page => page.t === deck.t && page.language === deck.language) && providerLanguage === deck.language;
 export const capacity = parseCapacity('1M');
@@ -76,9 +80,10 @@ export function labels(tag) {
   assert.equal(ids.length, 1, '一个页面只能安装一份上游词典模块')
   assert.equal(providerDictionary, true)
   assert.equal(bundle.capacity, 1000000)
+  assert.equal(bundle.toolLanguage, 'typescript'); assert.equal(bundle.toolDiffStyle, true)
   assert.equal(bundle.labels('zh').providerModel, '上下文窗口')
   assert.equal(bundle.labels('zh').providerRetry, '最多重试次数')
-  assert.equal(bundle.labels('zh').defaults, '默认消息发送方式')
+  assert.equal(bundle.labels('zh').defaults, '默认归档非活跃会话')
   assert.ok(bundle.labels('zh').general.includes('运行中按 Enter'))
   assert.ok(bundle.labels('en').general.includes('Enter while running'))
   assert.equal(bundle.labels('en').providerModel, 'Context window')

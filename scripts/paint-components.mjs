@@ -50,12 +50,65 @@ export function paintComponents(source, name) {
   return null
 }
 
+// 新版文件工具只取纯呈现：不注册本机工具、不挂载本机文件或会话访问。
+export const TOOL_UI_FILES = Object.freeze([
+  'app/ui/src/tool-card.js', 'app/ui/src/tool-view-shared.js', 'app/ui/src/builtin-tool-views.js',
+  'app/ui/src/myers-diff.js', 'app/ui/src/ansi.js', 'app/ui/src/tool-styles.js',
+])
+export function paintToolComponents(source, name) {
+  const text = source.replaceAll('\r\n', '\n')
+  if (name === 'app/ui/src/tool-styles.js') {
+    const css = componentPart(text, '/* Generic tool call cards', '/* Tool image thumbnails,')
+      + componentPart(text, '.dsb-slot-error,', '/* Composer "@" mention,')
+    return `export const TOOL_CSS = ${JSON.stringify(css)}\n`
+  }
+  if (name === 'app/ui/src/tool-card.js') {
+    let body = componentPart(text, 'export function clipLongText(', 'export function formatToolDuration(')
+    body = replace(body, 'export function CodeSection({ label, text, error = false, ansi = false }) {', 'export function CodeSection({ label, text, error = false, ansi = false, unfolded = false, onCopy, disabled = false }) {')
+    body = replace(body, 'const clipped = useMemo(() => (ansiData ? ansiData.clipped : clipLongText(text)), [ansiData, text])', 'const clipped = useMemo(() => unfolded ? { shown: text, folded: false } : (ansiData ? ansiData.clipped : clipLongText(text)), [ansiData, text, unfolded])')
+    body = replace(body, 'renderAnsiSpans(expanded || !ansiData.clipped.folded', 'renderAnsiSpans(unfolded || expanded || !ansiData.clipped.folded')
+    body = replace(body, '    void writeClipboard(copyText).then((ok) => {', '    if (disabled) return\n    void Promise.resolve(onCopy ? onCopy(copyText) : writeClipboard(copyText)).then((ok) => {')
+    body = replace(body, "        className: 'bt-mini dsb-tool-copy',", "        className: 'bt-mini dsb-tool-copy', disabled,")
+    return "import { createElement as h, useMemo, useState } from 'react'\nimport { writeClipboard } from '../../../ds-bot/src/client/dsh-primitives.js'\nimport { CheckIcon, CopyIcon } from '../../../ds-bot/src/client/icons.js'\nimport { t } from '../../../ds-bot/src/client/i18n.js'\nimport { clipAnsiSpans, hasAnsiSequence, parseAnsiSpans, renderAnsiSpans } from './ansi.js'\n"
+      + "import { elapsedLabel } from '../../../ds-bot/src/client/text.js'\n"
+      + constant(text, 'FOLD_LINES') + constant(text, 'FOLD_CHARS')
+      + componentPart(text, 'export function formatResult(', 'export function clipLongText(')
+      + componentPart(text, 'export function formatToolDuration(', '// Stable disclosure hook')
+      + "export const isInteractiveOpenFile = fn => typeof fn === 'function' && fn.noop !== true\n" + body
+  }
+  if (name === 'app/ui/src/tool-view-shared.js') {
+    let body = replace(text, 'export function MiniCopy({ text, getText }) {', 'export function MiniCopy({ text, getText, onCopy, disabled = false }) {')
+    body = replace(body, '  const copy = () => {', '  const copy = () => {\n    if (disabled) return')
+    body = replace(body, '    void writeClipboard(value).then((ok) => {', '    void Promise.resolve(onCopy ? onCopy(value) : writeClipboard(value)).then((ok) => {')
+    return replace(body, "    className: 'bt-mini dsb-tool-copy',", "    className: 'bt-mini dsb-tool-copy', disabled,")
+  }
+  if (name === 'app/ui/src/builtin-tool-views.js') {
+    const language = componentPart(text, 'const BASENAME_LANGS =', '// Defensive narrowing of DSH `FsReadMeta`')
+    let view = componentPart(text, 'function formatUnifiedDiff(', 'function DiffToolView(')
+    view = replace(view, 'function DiffFileView({ diff, computed, cwd, openFile, sessionId }) {', 'export function DiffFileView({ diff, computed, cwd, openFile, sessionId, onCopy, disabled = false }) {')
+    view = replace(view, 'h(MiniCopy, { getText: () => formatUnifiedDiff(computed.rows) })', 'h(MiniCopy, { getText: () => formatUnifiedDiff(computed.rows), onCopy, disabled })')
+    // 保留原结果列表，只替换外层壳；远程已在ToolCall提供唯一展开入口。
+    let lists = componentPart(text, 'function SearchToolView(', 'function WebFetchToolView(')
+      + componentPart(text, 'function TodoToolView(', 'function RunCodeToolView(')
+    for (const name of ['SearchToolView', 'WebSearchToolView', 'TodoToolView', 'PresentToolView']) lists = replace(lists, `function ${name}(`, `export function ${name}(`)
+    lists = replace(lists, 'function WebSearchToolView({ block, phase, useDisclosure }) {', 'function WebSearchToolView({ block, phase, useDisclosure, canNavigate = () => false }) {')
+    lists = replace(lists, "href: safe.href, target: '_blank', rel: 'noopener noreferrer'", "href: safe.href, target: '_blank', rel: 'noopener noreferrer', onClick: event => { if (!canNavigate()) event.preventDefault() }, onAuxClick: event => { if (!canNavigate()) event.preventDefault() }")
+    lists = replace(lists, "src.snippet ? h('p', { className: 'dsb-web-snippet' }, src.snippet) : null)", "src.snippet ? h('p', { className: 'dsb-web-snippet' }, src.snippet) : null,\n        src.publishedAt ? h('span', { className: 'deck-tool-limit' }, src.publishedAt) : null)")
+    return "import { createElement as h, useMemo, useState } from 'react'\nimport { t } from '../../../ds-bot/src/client/i18n.js'\nimport { CheckIcon, FileIcon, FolderIcon, GlobeIcon, ListCheckIcon, SearchIcon } from '../../../ds-bot/src/client/icons.js'\nimport { MiniCopy, shortPath, compact, errorLineOf, readArgText, readArgValue, safeWebHref } from './tool-view-shared.js'\nimport { CodeSection, formatResult, formatToolDuration, isInteractiveOpenFile } from './tool-card.js'\nimport { normalizeLanguage, renderTokenList, useHighlightedLines } from './code-highlight.js'\nimport { buildDiffHunks } from './myers-diff.js'\n"
+      + ['DIFF_CONTEXT_LINES', 'DIFF_HUNK_INITIAL_LINES', 'DIFF_HUNK_STEP_LINES', 'DIFF_GAP_STEP_LINES', 'HIGHLIGHT_FULL_MAX_CHARS', 'SEARCH_FOLD_ITEMS'].map(name => constant(text, name)).join('')
+      + "const ToolCardShell = ({ badges, children }) => h('div', { className: 'deck-tool-native-body' }, badges?.length ? h('div', { className: 'deck-tool-native-badges' }, badges) : null, children)\n"
+      + language + view + componentPart(text, '// Defensive narrowing of DSH `SearchMeta`', 'function ShellToolView(') + lists
+  }
+  return text
+}
+
 export const SETTINGS_UI_FILES = Object.freeze([
   'settings.js', 'settings-pages.js', 'settings-overview.js', 'settings-palette.js', 'settings-tour.js', 'settings-preferences.js',
   'bot-settings.js', 'group-settings.js', 'bot-models-page.js', 'local-agents-page.js', 'create-bot.js', 'kept-private.js',
   'schedules.js', 'agent-cards.js', 'permission-picker.js', 'model-menu.js', 'capability-settings.js',
   'connectors-page.js', 'connectors.js', 'im-page.js', 'secret-card.js', 'services-settings.js',
   'appearance-page.js', 'appearance.js', 'enter-key.js', 'about.js', 'feedback.js', 'usage-page.js', 'styles.js',
+  'agent-preset-menu.js', 'delayed-loading.js', 'error-boundary.js', 'view-card.js',
 ])
 
 // 设置组件读取固定正式版；状态模块及请求通道由解析器归并到主UI。
@@ -120,11 +173,13 @@ export function paintSettingsComponents(source, name) {
     text = text.replaceAll(anchor, `${anchor} || !actions.deckSettingsWrite('${endpoint}')`)
   }
   if (name === 'local-agents-page.js') text = replace(text, 'export function LocalAgentsPage({ run, Row, readOnly = false }) {', "export function LocalAgentsPage({ run, Row, actions, readOnly = false }) {\n  const call = actions.deckSettingsCall\n  readOnly = readOnly || !actions.deckSettingsWrite('local-agent-add')")
+  // 新版用量配色需要额外服务端字段；本轮只迁入图标与读取呈现，不开放该写入。
+  if (name === 'usage-page.js') text = replace(text, "const canEditColors = !readOnly && typeof actions?.setPrefs === 'function'", 'const canEditColors = false')
   if (name === 'settings.js') text = replace(text, 'h(LocalAgentsPage, { run, Section: SetSection, Row: SetRow, readOnly:', 'h(LocalAgentsPage, { actions, run, Section: SetSection, Row: SetRow, readOnly:')
   return text
 }
 
-// v0.4.3原模型设置保留完整呈现；只补远程只读、在途操作与刷新结算边界。
+// 固定原模型设置保留完整呈现；只补远程只读、在途操作与刷新结算边界。
 export function paintProviderComponents(source, name) {
   let text = source.replaceAll('\r\n', '\n')
   if (name !== 'providers-page.js') return text

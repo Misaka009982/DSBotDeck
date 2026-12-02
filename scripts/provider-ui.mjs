@@ -4,21 +4,22 @@ import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import { paintProviderComponents, paintSettingsComponents, SETTINGS_UI_FILES } from './paint-components.mjs'
-export { SETTINGS_UI_FILES }
-export const PROVIDER_UI_COMMIT = '5a9dc8d3dc9e2dc22679a97e7028476ace62640c'
-export const PROVIDER_UI_VERSION = '0.4.3'
+import { paintProviderComponents, paintSettingsComponents, paintToolComponents, SETTINGS_UI_FILES, TOOL_UI_FILES } from './paint-components.mjs'
+export { SETTINGS_UI_FILES, TOOL_UI_FILES }
+export const PROVIDER_UI_COMMIT = 'eafb1caa20a3861c831c54733ba784d9d2138def'
+export const PROVIDER_UI_VERSION = '0.4.5'
 export const PROVIDER_UI_PREFIX = '\0dsbotdeck-provider-ui/'
 export const PROVIDER_UI_FILES = Object.freeze([
-  'providers-page.js', 'model-editor.js', 'retry-editor.js', 'icons.js',
+  'providers-page.js', 'model-editor.js', 'retry-editor.js', 'icons.js', 'provider-logos.js', 'provider-logo-data.js',
   'locales/zh.js', 'locales/ja.js', 'locales/ko.js', 'locales/es.js', 'locales/fr.js', 'locales/de.js',
 ])
-const allowed = new Set([...PROVIDER_UI_FILES, ...SETTINGS_UI_FILES])
+const allowed = new Set([...PROVIDER_UI_FILES, ...SETTINGS_UI_FILES, ...TOOL_UI_FILES])
 const settings = new Set(SETTINGS_UI_FILES)
+const tools = new Set(TOOL_UI_FILES)
 const sharedSettings = new Set(['appearance.js', 'model-menu.js', 'schedules.js'])
 const execute = promisify(execFile)
 const cache = new Map()
-const sourcePath = name => `ds-bot/src/client/${name}`
+const sourcePath = name => name === 'app/ui/src/tool-styles.js' ? 'app/ui/src/app.css' : name.startsWith('app/ui/src/') ? name : `ds-bot/src/client/${name}`
 export function providerUiRoot(clientRoot, sourceRoot) {
   return process.env.DSBOT_PROVIDER_SOURCE ? path.resolve(clientRoot, process.env.DSBOT_PROVIDER_SOURCE) : sourceRoot
 }
@@ -36,12 +37,20 @@ export function resolveProviderSource(specifier, importer, clientRoot, sourceRoo
   let name
   if (specifier.startsWith('@dsbot/provider-ui/')) name = specifier.slice('@dsbot/provider-ui/'.length)
   else if (specifier.startsWith('@dsbot/settings-ui/')) name = specifier.slice('@dsbot/settings-ui/'.length)
+  else if (specifier.startsWith('@dsbot/tool-ui/')) name = `app/ui/src/${specifier.slice('@dsbot/tool-ui/'.length)}`
   else if (importer?.startsWith(PROVIDER_UI_PREFIX) && specifier.startsWith('.')) {
-    name = path.posix.normalize(path.posix.join(path.posix.dirname(importer.slice(PROVIDER_UI_PREFIX.length)), specifier))
+    const importedName = importer.slice(PROVIDER_UI_PREFIX.length)
+    name = path.posix.normalize(path.posix.join(path.posix.dirname(importedName), specifier))
+    if (importedName.startsWith('app/ui/src/')) {
+      if (name.startsWith('ds-bot/src/client/')) name = name.slice('ds-bot/src/client/'.length)
+      else if (!tools.has(name) && name !== 'app/ui/src/code-highlight.js') throw new Error(`未登记的上游工具组件引用：${name}`)
+    }
     if (name === 'i18n.js') return path.join(clientRoot, 'src/remote/provider-locale.js')
     if (name === 'dsh-primitives.js') return path.join(sourceRoot, 'app/ui/src/primitives.js')
     if (name === 'api.js') return path.join(sourceRoot, 'ds-bot/src/client/api.js')
     if (name === 'styles.js') return path.join(sourceRoot, 'ds-bot/src/client/styles.js')
+    if (tools.has(name)) return PROVIDER_UI_PREFIX + name
+    if (name === 'app/ui/src/code-highlight.js') return path.join(sourceRoot, name)
     // 共享类型与纯数据保持主UI来源；只允许这一层已登记的共享目录。
     if (name.startsWith('../shared/') && /^\.\.\/shared\/[\w-]+\.js$/.test(name)) return path.join(sourceRoot, 'ds-bot/src/shared', name.slice('../shared/'.length))
     if (!allowed.has(name)) {
@@ -58,6 +67,8 @@ export function resolveProviderSource(specifier, importer, clientRoot, sourceRoo
     }
   }
   if (name === undefined) return null
+  // 主UI的同一高亮器不持有新版全局正文缓存，关闭工具详情不额外留存远程内容。
+  if (name === 'app/ui/src/code-highlight.js') return path.join(sourceRoot, name)
   if (!allowed.has(name)) throw new Error(`未登记的上游模型组件：${name}`)
   return PROVIDER_UI_PREFIX + name
 }
@@ -65,7 +76,7 @@ export async function loadProviderSource(id, clientRoot, sourceRoot) {
   if (!id.startsWith(PROVIDER_UI_PREFIX)) return null
   const name = id.slice(PROVIDER_UI_PREFIX.length)
   const raw = await readProviderSource(providerUiRoot(clientRoot, sourceRoot), name)
-  return settings.has(name) ? paintSettingsComponents(raw, name) : paintProviderComponents(raw, name)
+  return tools.has(name) ? paintToolComponents(raw, name) : settings.has(name) ? paintSettingsComponents(raw, name) : paintProviderComponents(raw, name)
 }
 export async function providerSourceReceipt(root, ids) {
   const names = [...new Set(ids.filter(id => id.startsWith(PROVIDER_UI_PREFIX)).map(id => id.slice(PROVIDER_UI_PREFIX.length)))].sort()
