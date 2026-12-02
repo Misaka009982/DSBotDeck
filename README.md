@@ -4,13 +4,13 @@ DS-Bot 聊天与设置的独立桌面客户端，首版面向 Windows 10/11。
 
 只用于查看和管理远程服务器上的 DS-Bot，不提供远程电脑画面、键鼠控制或电脑/浏览器接管。权限按原配对身份与服务器授权决定，Deck 不额外强制 Windows Hello。
 
-> 已发布 `0.1.6`（`6b15773`，第 11 轮 Actions）包含窗口/配置诊断。用户实机日志已确认：恢复时 `setBounds` 与 `getBounds` 的原生差值被再次保存，导致逐次变宽；不是配置文件追加。当前源码包含恢复校准、用户尺寸冻结与实时同步、窗口快捷尺寸、设置分类、输入菜单、远程资源、私聊目标及紧凑工具记录，**版本暂保留 `0.1.6`；新安装包以对应提交的 Actions 产物为准，已安装包不会自动获得这些改动。** 代理仅做静态核查，不安装、构建、启动应用或运行测试；本提交的 CI 和 Windows 实机效果仍待验证。步骤见 [远程客户端验收](docs/verification/remote-client.md)，诊断证据见 [窗口配置变化诊断](docs/verification/window-diagnostics.md)。
+> 已发布 `0.1.6`（`6b15773`，第 11 轮 Actions）包含窗口/配置诊断。用户实机日志已确认：恢复时 `setBounds` 与 `getBounds` 的原生差值被再次保存，导致逐次变宽；不是配置文件追加。当前源码包含恢复校准、用户尺寸冻结与实时同步、窗口快捷尺寸、设置分类、输入菜单、远程资源、私聊目标及紧凑工具记录，**版本暂保留 `0.1.6`；新安装包以对应提交的 Actions 产物为准，已安装包不会自动获得这些改动。** 代理本机仅做静态核查，不安装、构建、启动应用或运行测试；第38轮CI已通过，Windows实机效果仍待验证。步骤见 [远程客户端验收](docs/verification/remote-client.md)，诊断证据见 [窗口配置变化诊断](docs/verification/window-diagnostics.md)。
 
 ## 当前源码（待运行验收）
 
 - **上游 v0.4.0**：固定正式提交 `7963e66a`，复用新版组件、主题和 Markdown 呈现。远程聊天保留已授权分页与事件，不使用仅供服务器本机的会话日志接口。
 - **上游组件复用**：输入候选、附件缩略图与历史附件、工具单项与代码块、逐行差异、委派导航改用固定上游组件，保留总数分组、真实远程数据和原权限；见[复用对照](docs/integration/upstream-client-reuse.md)。
-- **v0.4.5 桌面呈现（待 CI 交付）**：设置与工具组件固定到 `eafb1caa`。`edit/edit_file/str_replace_editor` 显示替换片段的红绿差异，`write/write_file` 显示行号与代码高亮，`apply_patch` 按补丁高亮；长文件折叠未变化区域，命令输出支持 ANSI 颜色。原始参数、额外选项、失败输出与独立修改证据保留。同步新版思考滑块、服务商/用量图标、设置切页防闪和单工具卡错误隔离，主聊天协议仍保持现有远程版本。
+- **v0.4.5 桌面呈现（第38轮交付）**：设置与工具组件固定到 `eafb1caa`。`edit/edit_file/str_replace_editor` 显示替换片段的红绿差异，`write/write_file` 显示行号与代码高亮，`apply_patch` 按补丁高亮；长文件折叠未变化区域，命令输出支持 ANSI 颜色。原始参数、额外选项、失败输出与独立修改证据保留。同步新版思考滑块、服务商/用量图标、设置切页防闪和单工具卡错误隔离，主聊天协议仍保持现有远程版本。
 - **其他工具呈现**：读取结果使用高亮代码区，搜索突出关键词与范围，命令/代码参数按语言显示；任务清单、交付文件及明确提供结构的搜索/网页结果复用原列表。网页/技能纯文本采用正文阅读样式，通用JSON按字段排列、嵌套按需展开、长列表分批显示；原始文本可查看复制。读取和搜索的展示行号明确相对于输出，不猜原文件位置，失败诊断原样保留。
 - **界面语言修复**：统一Windows构建模块路径，修复Deck与上游设置页各用一份词典、中文设置未生效的问题；“转到后台”、服务器连接页和 Bot 参数共用原词典。默认自动跟随本机系统，手动选择优先，原网页残留语言不覆盖本机选择。
 - **独立学习审批授权**：服务器“连接 → 手机 → 已配对设备”中，在“允许查看完整消息”旁开启“允许审批学习提案”。默认关闭；手机、浏览器配对均只获得该设备的学习审批权限，与完整消息、终端、文件及其他敏感权限独立。需要服务端增补 `1.3.0`／`0.4.0-addons.1`。
@@ -145,7 +145,7 @@ $env:DSBOT_PROVIDER_SOURCE = 'D:/Source/DS-Bot-Providers'
 npm run build
 ```
 
-远程设置（含模型页）独立固定到 `v0.4.3` / `5a9dc8d3dc9e2dc22679a97e7028476ace62640c`，从 `DSBOT_PROVIDER_SOURCE` 的 Git 对象只读加载组件与词条；未设置时使用 `DSBOT_SOURCE` 指向的仓库。该仓库必须已有固定提交，不会自动联网补取。主UI仍固定 `v0.4.0`，不用正在合并的工作树冒充构建基线；整体设置迁移已通过第37轮CI并产出安装包，详情见[验收记录](docs/verification/remote-client.md)，实际界面和服务器联动待实机核对。第35轮包只包含此前的模型页迁移。
+远程设置（含模型页）和工具组件独立固定到 `v0.4.5` / `eafb1caa20a3861c831c54733ba784d9d2138def`，从 `DSBOT_PROVIDER_SOURCE` 的 Git 对象只读加载组件与词条；未设置时使用 `DSBOT_SOURCE` 指向的仓库。该仓库必须已有固定提交，不会自动联网补取。主UI仍固定 `v0.4.0`，不用正在合并的工作树冒充构建基线；实现 `dcac476` 已通过[第38轮CI](https://github.com/Misaka009982/DSBotDeck/actions/runs/46881081627)的严格类型、446项回归、Windows打包与双来源核对。下载[DSBotDeck-Windows-x64-38-1](https://github.com/Misaka009982/DSBotDeck/actions/runs/46881081627/artifacts/15603285626)，详情见[验收记录](docs/verification/remote-client.md)；实际界面和服务器联动仍待实机核对，第37轮包不含本轮工具更新。
 
 默认的类型检查路径和源码兼容回归以相邻 `../DS-Bot/` 为依据。改变布局时，也需在本项目 `tsconfig.json` 和回归源码定位中同步路径，不改上游文件。更新上游后重新构建，安装后的客户端不需要旁边放一份上游仓库。
 
@@ -155,7 +155,7 @@ npm run build
 
 - `main` 上的源码、构建配置和工作流变更会触发构建，也可在 **Actions → Windows 客户端构建 → Run workflow** 手动启动。
 - `upstream_ref` 留空时使用参考提交 `7963e66a74f40d23daa288a76cdca72b34e39561`；可填官方上游的提交 SHA、分支或标签。变更后仍须通过唯一锚点兼容检查，不能强行跳过。
-- Windows runner 把客户端检出到 `DSBotDeck/`，官方 `Fei-Craft/DS-Bot` 主UI只读检出到同级 `DS-Bot/`，`v0.4.3` 模型组件检出到 `DS-Bot-Providers/`；只在客户端执行 `npm install`、`npm run typecheck`、`npm test`、`npm run dist`。不在上游安装依赖或启动 DSH。
+- Windows runner 把客户端检出到 `DSBotDeck/`，官方 `Fei-Craft/DS-Bot` 主UI只读检出到同级 `DS-Bot/`，`v0.4.5` 设置与工具组件检出到 `DS-Bot-Providers/`；只在客户端执行 `npm install`、`npm run typecheck`、`npm test`、`npm run dist`。不在上游安装依赖或启动 DSH。
 - 工作流只需要 `contents: read`，Actions 引用固定提交，三次检出均不持久化凭据。不发布 Release、不部署服务，也不自动提交 CI 生成的文件。
 
 成功后下载 `DSBotDeck-Windows-x64-<run_number>-<run_attempt>` Artifact，解压只有 `DSBotDeck-Setup-0.1.6-x64.exe`（Windows x64 NSIS 安装包）。GitHub 的 Artifact 下载会套一层 ZIP，但里面不再包含源码 ZIP、依赖解析记录或其它单独附件。
